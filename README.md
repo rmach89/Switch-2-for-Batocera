@@ -1,0 +1,149 @@
+<p align="center">
+  <img src="system/add-ons/Eglantine/assets/switch2.png" alt="Switch 2 for Batocera" width="420">
+</p>
+
+<h1 align="center">Switch 2 for Batocera</h1>
+
+<p align="center">
+  Adds a <b>Nintendo Switch 2</b> system to Batocera's EmulationStation, running the
+  <b>Eglantine</b> and <b>Lichii</b> emulators, with an installer, updater, per-game settings
+  and F1 menu shortcuts.
+</p>
+
+<p align="center">
+  <img src="system/add-ons/Eglantine/assets/icon-eglantine.png" alt="Eglantine" width="64">
+  &nbsp;&nbsp;&nbsp;
+  <img src="system/add-ons/Eglantine/assets/icon-lichii.png" alt="Lichii" width="64">
+</p>
+
+> [!IMPORTANT]
+> Switch 2 emulation is very new and experimental. Expect glitches, crashes and games that don't boot.
+> This package includes **no games, keys or firmware**; use only files dumped from a console you own.
+
+> [!NOTE]
+> The images below are mockups made to illustrate the add-on. Your theme, fonts and the other apps in your F1 menu will look different.
+
+## What you get
+
+**A Nintendo Switch 2 system in EmulationStation**, with the logo linked into every installed theme.
+
+![EmulationStation system screen](docs/images/es-system.png)
+
+**Per-game options**: pick the emulator build, resolution, graphics API, console mode and more for each game, or for all of them.
+
+![Advanced game options](docs/images/es-options.png)
+
+**F1 menu shortcuts** for Eglantine, Lichii and Switch 2 Uninstall.
+
+![F1 Applications menu](docs/images/f1.png)
+
+Clicking Eglantine or Lichii asks which build to open. Only the builds you've downloaded are listed, and if just one is installed it opens straight away.
+
+<img src="docs/images/chooser.png" alt="Build chooser" width="460">
+
+## Emulator builds
+
+| Build | Source | Saved as |
+|---|---|---|
+| Eglantine Standard | [Djihads80/Eglantine](https://github.com/Djihads80/Eglantine/releases) | `eglantine_standard.AppImage` |
+| Eglantine PGO | [Djihads80/Eglantine](https://github.com/Djihads80/Eglantine/releases) | `eglantine_pgo.AppImage` |
+| Eglantine PokeDinner | Franseven's PokeDinner fork on git.eden-emu.dev | `eglantine_pokedinner.AppImage` |
+| Lichii Standard | [zortos293/Lichii](https://github.com/zortos293/Lichii/releases) | `lichii_standard.AppImage` |
+| Lichii PGO | [zortos293/Lichii](https://github.com/zortos293/Lichii/releases) | `lichii_pgo.AppImage` |
+
+Builds are downloaded from those official release pages by the installer, never bundled here. PGO builds are usually the fastest. On ARM (aarch64) Batocera, the ARM versions of Eglantine and Lichii are used; PokeDinner has no ARM build.
+
+## Requirements
+
+- Batocera on **x86_64** or **aarch64** with **glibc 2.39 or newer**. Both emulators' AppImages need it. Check with `getconf GNU_LIBC_VERSION` in the Batocera terminal. The add-on only detects glibc; it never changes system libraries.
+- A Vulkan GPU (8 GB+ VRAM recommended) and 16 GB of RAM recommended.
+- Your own game dumps, keys and firmware.
+
+## Install
+
+1. Download the latest zip from **Releases** and copy it to Batocera.
+2. Extract it into its **own folder**, for example `/userdata/s2pkg`. Don't extract it straight into `/userdata`; the installer stops if you do.
+3. Open a terminal (F1 > Applications > xterm, or SSH) and run:
+   ```bash
+   bash /userdata/s2pkg/Install-Eglantine-GUI.sh
+   ```
+4. Choose **Install / repair**. You can download all five builds, or just Eglantine PGO and Lichii PGO.
+5. Open **F1 > Applications > Eglantine** (or Lichii) to install your keys and firmware and map your controller. Set an exit-game hotkey there too.
+6. Restart EmulationStation.
+
+Non-interactive install:
+
+```bash
+bash Install-Eglantine-Batocera-Compatibility.sh [--no-download] [--only pgo,lichii_pgo]
+```
+
+### Boot service
+
+Batocera rebuilds `/usr/share` at every boot. A small service, `/userdata/system/services/switch2`, symlinks the F1 shortcuts and the Switch 2 logo back into place at startup. It only creates links to files in `/userdata`, never copies into the system and never uses `batocera-save-overlay`. If the shortcuts or logo are missing after a reboot, turn on **switch2** in *Main menu > System settings > Services*.
+
+## Games
+
+Put games in `/userdata/roms/switch2/` as:
+
+- a folder named `Game Name.sw2` holding the extracted game (`base/exefs/main`, plus optional `updates/<version>/exefs/main`), or
+- a `.nsp`, `.xci` or `.nup` file.
+
+For `.sw2` folders the newest update launches by default; set **GAME VERSION** to *Base game* to launch the base instead.
+
+## Choosing a build and settings
+
+- **One game:** the game's *Advanced game options* > **EMULATOR BUILD**, plus graphics and CPU options.
+- **All games:** *Game settings > Per-system advanced configuration > Nintendo Switch 2*, or **Choose default emulator build** in the setup menu.
+
+Options left on default use whatever is set in the emulator's own window. Eglantine and Lichii share the same config folder, so settings carry over between them.
+
+## Updating
+
+From the setup menu choose **Update emulators**, or:
+
+```bash
+python3 /userdata/system/add-ons/Eglantine/Switch2-Updater.py --check
+python3 /userdata/system/add-ons/Eglantine/Switch2-Updater.py --update
+```
+
+Each build updates on its own, so one failing doesn't block the others. Downloads are checked (size, file type, and SHA-256 when GitHub publishes it) before anything is replaced, and the previous build is kept in `update-backups/`.
+
+Settings live in `/userdata/system/add-ons/Eglantine/updater.conf`:
+
+```ini
+lichii_tag=latest     # or pin a release, e.g. build-228
+auto_update=0         # 1 = check the launched build once a day at game start
+```
+
+## Uninstall
+
+**F1 > Applications > Switch 2 Uninstall**, the setup menu's **Uninstall**, or:
+
+```bash
+bash /userdata/system/add-ons/Eglantine/Uninstall-Switch2.sh
+```
+
+It asks before deleting the downloaded emulators and your Switch 2 options. It never touches your games, keys, firmware, saves or emulator settings.
+
+## Troubleshooting
+
+- **Setup menu > Run verification** checks glibc, GPU and Vulkan, RAM, installed builds, keys, firmware, game folders, shortcuts and the boot service.
+- The last game launch is logged to `/userdata/system/logs/switch2-launch.log`.
+- After an emulator update, clear the game's shader cache if you see glitches.
+
+## Known limits
+
+- Tested in a simulated Batocera layout, not yet on real hardware.
+- Games start through this add-on's own launcher rather than Batocera's, so Batocera's *Hotkey + Start* exit may not work. Set an exit hotkey in the emulator window.
+- The Switch 2 logo goes into theme folders named `logos` or `logo` (and variants like `logos-white`). Themes that keep logos elsewhere, or only accept `.svg` logos, won't show it.
+
+## Files
+
+```
+Install-Eglantine-GUI.sh                    setup menu
+Install-Eglantine-Batocera-Compatibility.sh installer
+system/add-ons/Eglantine/                   launcher, updater, settings helper, checker,
+                                            F1 shortcut scripts, uninstaller, icons
+system/configs/emulationstation/            Switch 2 system and per-game options
+system/services/switch2                     boot service (symlinks only)
+```

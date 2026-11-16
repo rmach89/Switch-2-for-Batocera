@@ -1,0 +1,109 @@
+#!/bin/bash
+# Opens Eglantine or Lichii from the F1 menu, asking which build first.
+#   switch2-open.sh eglantine    Standard / PGO / PokeDinner
+#   switch2-open.sh lichii       Standard / PGO
+# Only installed builds are offered; with just one installed it opens directly.
+# Uses a zenity/yad window when available, otherwise a small terminal menu.
+set -u
+DEST="${EGLANTINE_ADDON_DIR:-/userdata/system/add-ons/Eglantine}"
+FAMILY="${1:-eglantine}"
+MODE="${2:-}"
+
+case "$FAMILY" in
+    eglantine) TITLE="Eglantine"
+               FILES=(eglantine_standard eglantine_pgo eglantine_pokedinner)
+               LABELS=("Standard" "PGO (faster on most CPUs)" "PokeDinner") ;;
+    lichii)    TITLE="Lichii"
+               FILES=(lichii_standard lichii_pgo)
+               LABELS=("Standard" "PGO (faster on most CPUs)") ;;
+    *) echo "Usage: $0 eglantine|lichii"; exit 2 ;;
+esac
+
+GUI=""
+command -v zenity >/dev/null 2>&1 && GUI=zenity
+[[ -z "$GUI" ]] && command -v yad >/dev/null 2>&1 && GUI=yad
+TUI=text
+command -v dialog >/dev/null 2>&1 && TUI=dialog
+[[ $TUI == text ]] && command -v whiptail >/dev/null 2>&1 && TUI=whiptail
+
+AVAIL=()
+for i in "${!FILES[@]}"; do
+    [[ -f "$DEST/${FILES[$i]}.AppImage" ]] && AVAIL+=("$i")
+done
+
+# No pop-up program and not yet in a terminal: reopen inside one so the
+# question (or message) can be shown.
+if [[ -z "$GUI" && "$MODE" != --in-terminal ]] && (( ${#AVAIL[@]} != 1 )); then
+    exec "$DEST/switch2-terminal.sh" "$0" "$FAMILY" --in-terminal
+fi
+
+message() {
+    if [[ -n "$GUI" ]]; then
+        $GUI --info --title="$TITLE" --text="$1" --width=380 2>/dev/null
+    elif [[ $TUI != text ]]; then
+        $TUI --title "$TITLE" --msgbox "$1" 12 64
+    else
+        printf '\n%s\n\n' "$1"; read -r -p "Press Enter to close..." _
+    fi
+}
+
+choose() {   # prints the chosen index
+    local opts=() i c
+    if [[ "$GUI" == zenity ]]; then
+        for i in "${AVAIL[@]}"; do opts+=("$i" "${LABELS[$i]}"); done
+        zenity --list --title="$TITLE" --text="Which $TITLE build do you want to open?" \
+            --column="#" --column="Build" --hide-column=1 --print-column=1 \
+            --width=380 --height=260 "${opts[@]}" 2>/dev/null
+    elif [[ "$GUI" == yad ]]; then
+        for i in "${AVAIL[@]}"; do opts+=("$i" "${LABELS[$i]}"); done
+        yad --list --title="$TITLE" --text="Which $TITLE build do you want to open?" \
+            --column="#" --column="Build" --hide-column=1 --print-column=1 --separator="" \
+            --width=380 --height=260 "${opts[@]}" 2>/dev/null
+    elif [[ $TUI != text ]]; then
+        for i in "${AVAIL[@]}"; do opts+=("$i" "${LABELS[$i]}"); done
+        $TUI --title "$TITLE" --menu "Which $TITLE build do you want to open?" 14 60 5 \
+            "${opts[@]}" 3>&1 1>&2 2>&3
+    else
+        printf '\n%s - which build?\n' "$TITLE" >&2
+        local n=1
+        for i in "${AVAIL[@]}"; do printf '  %d) %s\n' "$n" "${LABELS[$i]}" >&2; n=$((n+1)); done
+        read -r -p "Choose [1-${#AVAIL[@]}]: " c || return 1
+        [[ "$c" =~ ^[0-9]+$ ]] && (( c >= 1 && c <= ${#AVAIL[@]} )) || return 1
+        printf '%s' "${AVAIL[$((c-1))]}"
+    fi
+}
+
+if (( ${#AVAIL[@]} == 0 )); then
+    message "No $TITLE build is installed yet.
+
+Run the setup menu from the extracted package folder:
+  bash /userdata/s2pkg/Install-Eglantine-GUI.sh
+and choose Install / repair or Update emulators."
+    exit 1
+fi
+
+if (( ${#AVAIL[@]} == 1 )); then
+    PICK="${AVAIL[0]}"
+else
+    PICK="$(choose)" || exit 0
+    PICK="$(printf '%s' "$PICK" | tr -d '[:space:]|')"
+    [[ -n "$PICK" ]] || exit 0
+fi
+APP="$DEST/${FILES[$PICK]}.AppImage"
+
+# Same glibc check as the game launcher (detect only, never changes the system).
+GLIBC="$(getconf GNU_LIBC_VERSION 2>/dev/null | grep -oE '[0-9]+\.[0-9]+' | head -n 1)"
+if [[ -n "$GLIBC" && "$(printf '%s\n' 2.39 "$GLIBC" | sort -V | head -n 1)" != 2.39 ]]; then
+    message "$TITLE needs glibc 2.39 or newer; this Batocera has $GLIBC. A newer Batocera release is required."
+    exit 1
+fi
+
+[[ -x "$APP" ]] || chmod +x "$APP" 2>/dev/null
+if [[ ! -e /dev/fuse ]] || { ! command -v fusermount >/dev/null 2>&1 && ! command -v fusermount3 >/dev/null 2>&1; }; then
+    export APPIMAGE_EXTRACT_AND_RUN=1
+fi
+LOG_DIR="${SWITCH2_LOG_DIR:-/userdata/system/logs}"
+mkdir -p "$LOG_DIR" 2>/dev/null
+# Detach so closing the menu/terminal does not close the emulator.
+setsid "$APP" </dev/null >"$LOG_DIR/switch2-desktop.log" 2>&1 &
+exit 0

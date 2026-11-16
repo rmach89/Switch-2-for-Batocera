@@ -1,0 +1,101 @@
+#!/bin/bash
+# Batocera service for the Switch 2 add-on.
+# /usr/share is rebuilt from the system image on every boot, so this links
+# the add-on's files back into place at startup. It only creates symlinks
+# pointing into /userdata; it never copies files into /usr/share and never
+# uses batocera-save-overlay.
+#   start   F1 shortcuts -> /usr/share/applications
+#           Switch 2 logo -> the logo folders of every installed theme
+#                            (system themes and /userdata/themes)
+#   stop    removes only symlinks this service made
+#   status  shows what is linked
+USERDATA="${USERDATA:-/userdata}"
+ADDON="$USERDATA/system/add-ons/Eglantine"
+APPS_USER="$USERDATA/system/.local/share/applications"
+APPS_SYS="${APPS_SYS:-/usr/share/applications}"
+LOGO_SRC="$ADDON/assets/switch2.png"
+# Carbon (Batocera's default theme) is always covered, even if the search
+# below finds nothing.
+LOGO_DEST="${LOGO_DEST:-/usr/share/emulationstation/themes/es-theme-carbon/art/logos/switch2.png}"
+THEME_ROOTS="${THEME_ROOTS:-/usr/share/emulationstation/themes $USERDATA/themes}"
+
+link() {   # link <target> <link path>; never replaces a real file
+    local target="$1" path="$2"
+    [[ -e "$target" ]] || return 0
+    if [[ -e "$path" && ! -L "$path" ]]; then
+        return 0
+    fi
+    mkdir -p "$(dirname "$path")" 2>/dev/null && ln -sfn "$target" "$path" 2>/dev/null
+}
+
+ours() {   # true if <path> is a symlink pointing into /userdata/system
+    [[ -L "$1" ]] && case "$(readlink "$1")" in "$USERDATA"/system/*) return 0 ;; esac
+    return 1
+}
+
+# Logo folders in every installed theme: any folder named "logos", "logo"
+# or a variant such as "logos-white" / "logo_dark". The Switch 2 logo is
+# linked into each one.
+theme_logo_dirs() {
+    local root
+    for root in $THEME_ROOTS; do
+        [[ -d "$root" ]] || continue
+        find -L "$root" -mindepth 1 -maxdepth 6 -type d \
+            \( -iname 'logos' -o -iname 'logo' -o -iname 'logos[-_]*' -o -iname 'logo[-_]*' \) 2>/dev/null
+    done | sort -u
+}
+
+has_own_switch2() {   # the theme already ships its own Switch 2 logo here
+    local f
+    for f in "$1"/switch2.*; do
+        [[ -e "$f" ]] && ! ours "$f" && return 0
+    done
+    return 1
+}
+
+link_logos() {
+    local dir n=0
+    while IFS= read -r dir; do
+        [[ -n "$dir" ]] || continue
+        has_own_switch2 "$dir" && continue
+        link "$LOGO_SRC" "$dir/switch2.png" && ours "$dir/switch2.png" && n=$((n+1))
+    done < <(theme_logo_dirs)
+    if ! has_own_switch2 "$(dirname "$LOGO_DEST")"; then
+        link "$LOGO_SRC" "$LOGO_DEST"
+    fi
+}
+
+our_logo_links() {
+    local root
+    for root in $THEME_ROOTS; do
+        [[ -d "$root" ]] || continue
+        find "$root" -maxdepth 8 -type l -name 'switch2.png' 2>/dev/null
+    done | while IFS= read -r l; do ours "$l" && printf '%s\n' "$l"; done
+    ours "$LOGO_DEST" && printf '%s\n' "$LOGO_DEST"
+}
+
+case "${1:-start}" in
+    start)
+        for f in "$APPS_USER"/switch2-*.desktop; do
+            [[ -f "$f" ]] && link "$f" "$APPS_SYS/$(basename "$f")"
+        done
+        for l in "$APPS_SYS"/switch2-*.desktop; do
+            [[ -L "$l" && ! -e "$l" ]] && rm -f "$l"
+        done
+        link_logos
+        ;;
+    stop)
+        for l in "$APPS_SYS"/switch2-*.desktop; do ours "$l" && rm -f "$l"; done
+        our_logo_links | sort -u | while IFS= read -r l; do rm -f "$l"; done
+        ;;
+    status)
+        n=0; for l in "$APPS_SYS"/switch2-*.desktop; do [[ -L "$l" ]] && n=$((n+1)); done
+        logos="$(our_logo_links | sort -u | wc -l)"
+        themes="$(our_logo_links | sort -u | while IFS= read -r l; do
+            for root in $THEME_ROOTS; do
+                case "$l" in "$root"/*) r="${l#"$root"/}"; printf '%s\n' "${r%%/*}" ;; esac
+            done; done | sort -u | paste -sd, -)"
+        printf 'shortcut links: %d; theme logo links: %d%s\n' "$n" "$logos" "${themes:+ ($themes)}"
+        ;;
+esac
+exit 0

@@ -1,0 +1,140 @@
+#!/bin/bash
+# Read-only check of the Switch 2 setup. Changes nothing, launches nothing.
+# Exit status: 0 = no failures, 1 = at least one [FAIL].
+set -u
+USERDATA="${USERDATA:-/userdata}"
+ADDON="$USERDATA/system/add-ons/Eglantine"
+ROM_DIR="$USERDATA/roms/switch2"
+ES_CFG="$USERDATA/system/configs/emulationstation"
+EDEN_DATA="$USERDATA/system/.local/share/eden"
+BATOCERA_CONF="$USERDATA/system/batocera.conf"
+PASS=0; WARN=0; FAIL=0
+ok()   { printf '[PASS] %s\n' "$*"; PASS=$((PASS+1)); }
+warn() { printf '[WARN] %s\n' "$*"; WARN=$((WARN+1)); }
+fail() { printf '[FAIL] %s\n' "$*"; FAIL=$((FAIL+1)); }
+hdr()  { printf '\n--- %s ---\n' "$*"; }
+
+printf '=== Switch 2 setup check (read-only) ===\n'
+
+hdr "System"
+v="$(head -n 1 /usr/share/batocera/batocera.version 2>/dev/null)"
+[[ -n "$v" ]] && ok "Batocera $v" || warn "Batocera version not detected"
+arch="$(uname -m)"
+case "$arch" in
+  x86_64|aarch64) ok "CPU architecture: $arch" ;;
+  *) fail "CPU architecture $arch: no Eglantine/Lichii builds exist for it" ;;
+esac
+
+GLIBC="$(getconf GNU_LIBC_VERSION 2>/dev/null | grep -oE '[0-9]+\.[0-9]+' | head -n 1)"
+[[ -z "$GLIBC" ]] && command -v python3 >/dev/null 2>&1 && \
+  GLIBC="$(python3 -c 'import os;print(os.confstr("CS_GNU_LIBC_VERSION").split()[-1])' 2>/dev/null)"
+if [[ -z "$GLIBC" ]]; then
+  warn "Could not detect glibc version (AppImages need 2.39+)"
+elif [[ "$(printf '%s\n' 2.39 "$GLIBC" | sort -V | head -n 1)" == 2.39 ]]; then
+  ok "glibc $GLIBC (Eglantine and Lichii AppImages need 2.39+)"
+else
+  fail "glibc $GLIBC is older than 2.39: Eglantine and Lichii AppImages will not start on this Batocera version"
+fi
+
+if command -v python3 >/dev/null 2>&1; then ok "Python 3: $(python3 -V 2>&1)"
+else warn "Python 3 missing: updater and ES per-game settings cannot run"; fi
+
+mem_kb="$(awk '/MemTotal/{print $2}' /proc/meminfo 2>/dev/null)"
+if [[ -n "$mem_kb" ]]; then
+  mem_gb=$(( (mem_kb + 524288) / 1048576 ))
+  (( mem_gb >= 16 )) && ok "RAM: ${mem_gb} GB" || warn "RAM: ${mem_gb} GB (16 GB recommended for Switch 2 games)"
+fi
+
+if [[ -e /dev/fuse ]]; then ok "FUSE available (AppImages mount directly)"
+else warn "No /dev/fuse: launcher will use extract-and-run mode (slower start)"; fi
+
+if ls /dev/dri/renderD* >/dev/null 2>&1; then ok "GPU render node present"
+else fail "No /dev/dri render node: no usable GPU driver"; fi
+if command -v vulkaninfo >/dev/null 2>&1; then
+  gpu="$(vulkaninfo --summary 2>/dev/null | awk -F'= ' '/deviceName/{print $2; exit}')"
+  [[ -n "$gpu" ]] && ok "Vulkan device: $gpu" || warn "vulkaninfo found no Vulkan device (OpenGL fallback only)"
+else
+  warn "vulkaninfo not available; Vulkan support not checked"
+fi
+
+free_mb="$(df -Pm "$USERDATA" 2>/dev/null | awk 'NR==2{print $4}')"
+[[ -n "$free_mb" ]] && { (( free_mb >= 2048 )) && ok "Free space on userdata: $((free_mb/1024)) GB" \
+  || warn "Only ${free_mb} MB free on userdata (updates need room for a second copy)"; }
+
+hdr "Add-on files"
+for f in Launch.sh Switch2-Updater.py eglantine-settings.py Eglantine-Compatibility-Check.sh updater.conf; do
+  [[ -f "$ADDON/$f" ]] && ok "$f" || fail "Missing: $ADDON/$f"
+done
+[[ -x "$ADDON/Launch.sh" ]] || warn "Launch.sh not executable (ES runs it through bash, so this is OK)"
+for f in es_systems_switch2.cfg es_features_switch2.cfg; do
+  [[ -f "$ES_CFG/$f" ]] && ok "ES config: $f" || fail "Missing ES config: $ES_CFG/$f"
+done
+
+SERVICE="$USERDATA/system/services/switch2"
+[[ -x "$SERVICE" ]] && ok "Boot service installed: $SERVICE" || warn "Boot service missing: $SERVICE (re-run Install / repair)"
+APPS_SYS="${APPS_SYS:-/usr/share/applications}"
+LOGO_DEST="${LOGO_DEST:-/usr/share/emulationstation/themes/es-theme-carbon/art/logos/switch2.png}"
+n=0; for l in "$APPS_SYS"/switch2-*.desktop; do [[ -L "$l" && -e "$l" ]] && n=$((n+1)); done
+(( n > 0 )) && ok "F1 shortcut links in $APPS_SYS: $n" || warn "No F1 shortcut links in $APPS_SYS yet (the service creates them at boot)"
+st="$(USERDATA="$USERDATA" APPS_SYS="$APPS_SYS" LOGO_DEST="$LOGO_DEST" THEME_ROOTS="${THEME_ROOTS:-}" bash "$SERVICE" status 2>/dev/null)"
+case "$st" in
+  *"theme logo links: 0"*|"") warn "Switch 2 logo not linked into any theme (cosmetic; the service links it at boot)" ;;
+  *) ok "Switch 2 logo in themes: ${st#*theme logo links: }" ;;
+esac
+for f in eglantine lichii uninstall; do
+  [[ -f "$USERDATA/system/.local/share/applications/switch2-$f.desktop" ]] \
+    && ok "F1 shortcut: switch2-$f" || warn "F1 shortcut missing: switch2-$f (re-run Install / repair)"
+done
+
+hdr "Emulator builds"
+selected="$(awk 'index($0,"switch2.eglantine_build=")==1{v=substr($0,25)} END{print v}' "$BATOCERA_CONF" 2>/dev/null)"
+[[ -z "$selected" ]] && selected="$(tr -d '[:space:]' < "$ADDON/selected-emulator" 2>/dev/null)"
+selected="${selected:-standard}"
+declare -A FILES=([standard]=eglantine_standard [pgo]=eglantine_pgo [pokedinner]=eglantine_pokedinner \
+                  [lichii_standard]=lichii_standard [lichii_pgo]=lichii_pgo)
+any=0
+for kind in standard pgo pokedinner lichii_standard lichii_pgo; do
+  app="$ADDON/${FILES[$kind]}.AppImage"
+  tag=""
+  command -v python3 >/dev/null 2>&1 && [[ -f "$ADDON/update-info.json" ]] && \
+    tag="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("builds",{}).get(sys.argv[2],{}).get("tag",""))' "$ADDON/update-info.json" "$kind" 2>/dev/null)"
+  mark=""; [[ "$kind" == "$selected" ]] && mark=" [default]"
+  if [[ -f "$app" ]]; then
+    any=1
+    head -c 4 "$app" | grep -q 'ELF' && ok "$kind${tag:+ ($tag)}$mark" \
+      || fail "$kind: $app is not a valid AppImage (corrupt download?)"
+  elif [[ -n "$mark" ]]; then
+    fail "$kind is the default build but is not installed"
+  else
+    warn "$kind not installed (optional)"
+  fi
+done
+(( any )) || fail "No emulator build installed. Use 'Install / repair' in the setup menu."
+
+hdr "Keys, firmware, games"
+if ls "$EDEN_DATA"/keys/prod.keys >/dev/null 2>&1; then ok "prod.keys present"
+else warn "No prod.keys in $EDEN_DATA/keys (games will not start without keys from your console)"; fi
+if [[ -d "$EDEN_DATA/nand/system/Contents/registered" ]] && \
+   find "$EDEN_DATA/nand/system/Contents/registered" -mindepth 1 -print -quit 2>/dev/null | grep -q .; then
+  ok "Firmware installed"
+else
+  warn "No firmware found in the emulator's NAND (install it from the emulator window)"
+fi
+if [[ -d "$ROM_DIR" ]]; then
+  n="$(find "$ROM_DIR" -mindepth 1 -maxdepth 1 \( -iname '*.sw2' -o -iname '*.nsp' -o -iname '*.xci' -o -iname '*.nup' \) 2>/dev/null | wc -l)"
+  (( n > 0 )) && ok "$n game(s) in $ROM_DIR" || warn "No games in $ROM_DIR yet"
+  while IFS= read -r d; do
+    find "$d" -type f -path '*/exefs/main' -print -quit | grep -q . || warn "$(basename "$d"): no exefs/main inside; it will not launch"
+  done < <(find "$ROM_DIR" -mindepth 1 -maxdepth 1 -type d -iname '*.sw2' 2>/dev/null)
+else
+  warn "ROM folder $ROM_DIR does not exist"
+fi
+
+if [[ -f "$USERDATA/system/logs/switch2-launch.log" ]] && grep -q 'ERROR' "$USERDATA/system/logs/switch2-launch.log"; then
+  hdr "Last launch"
+  warn "Last launch reported: $(grep 'ERROR' "$USERDATA/system/logs/switch2-launch.log" | tail -n 1 | sed 's/^\[Switch2\] //')"
+fi
+
+printf '\nSummary: %d passed, %d warning(s), %d failure(s)\n' "$PASS" "$WARN" "$FAIL"
+printf 'This checks files and prerequisites only; it cannot guarantee a given game will run.\n'
+(( FAIL == 0 ))

@@ -1,0 +1,17 @@
+# Switch 2 updater settings. The installer copies this to updater.conf the
+# first time only; your edits to updater.conf are never overwritten.
+
+# Lichii release to use: "latest", or pin a tag such as build-228.
+lichii_tag=latest
+
+# GitHub repos to try, in order (owner/repo, comma separated).
+eglantine_repos=Djihads80/Eglantine,Eglantine-Community/Eglantine
+lichii_repos=zortos293/Lichii
+
+# Check for emulator updates when a game starts (at most once a day).
+# Off by default: an update can download several hundred MB and would delay
+# the game. Use the setup menu's "Update emulators" instead.
+auto_update=0
+
+# Optional GitHub token if you hit API rate limits (60 requests/hour unauthenticated).
+#github_token=
