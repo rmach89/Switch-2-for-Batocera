@@ -5,7 +5,7 @@
 # Only installed builds are offered; with just one installed it opens directly.
 # Uses a zenity/yad window when available, otherwise a small terminal menu.
 set -u
-DEST="${EGLANTINE_ADDON_DIR:-/userdata/system/add-ons/Eglantine}"
+DEST="${EGLANTINE_ADDON_DIR:-/userdata/system/add-ons/Switch2}"
 FAMILY="${1:-eglantine}"
 MODE="${2:-}"
 

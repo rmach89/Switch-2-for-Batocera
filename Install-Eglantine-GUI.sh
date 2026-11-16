@@ -5,7 +5,7 @@
 set -u
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 INSTALLER="$ROOT/Install-Eglantine-Batocera-Compatibility.sh"
-ADDON="/userdata/system/add-ons/Eglantine"
+ADDON="/userdata/system/add-ons/Switch2"
 UPDATER="$ADDON/Switch2-Updater.py"
 CHECKER="$ADDON/Eglantine-Compatibility-Check.sh"
 CONF="/userdata/system/batocera.conf"

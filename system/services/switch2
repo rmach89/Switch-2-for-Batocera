@@ -10,7 +10,7 @@
 #   stop    removes only symlinks this service made
 #   status  shows what is linked
 USERDATA="${USERDATA:-/userdata}"
-ADDON="$USERDATA/system/add-ons/Eglantine"
+ADDON="$USERDATA/system/add-ons/Switch2"
 APPS_USER="$USERDATA/system/.local/share/applications"
 APPS_SYS="${APPS_SYS:-/usr/share/applications}"
 LOGO_SRC="$ADDON/assets/switch2.png"

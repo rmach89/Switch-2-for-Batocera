@@ -26,7 +26,7 @@ next to the target and swapped in atomically; the previous file is kept in
 update-backups/ (only the newest backup per build is kept).
 
 This tool never installs, replaces or modifies glibc or any Batocera system
-file. It only writes inside /userdata/system/add-ons/Eglantine.
+file. It only writes inside /userdata/system/add-ons/Switch2.
 """
 
 import hashlib
@@ -42,7 +42,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-ADDON_DIR = Path(os.environ.get("EGLANTINE_ADDON_DIR", "/userdata/system/add-ons/Eglantine"))
+ADDON_DIR = Path(os.environ.get("EGLANTINE_ADDON_DIR", "/userdata/system/add-ons/Switch2"))
 BACKUP_DIR = ADDON_DIR / "update-backups"
 STATE_FILE = ADDON_DIR / "update-info.json"
 CONF_FILE = ADDON_DIR / "updater.conf"

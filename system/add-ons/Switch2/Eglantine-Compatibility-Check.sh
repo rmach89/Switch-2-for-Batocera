@@ -3,7 +3,7 @@
 # Exit status: 0 = no failures, 1 = at least one [FAIL].
 set -u
 USERDATA="${USERDATA:-/userdata}"
-ADDON="$USERDATA/system/add-ons/Eglantine"
+ADDON="$USERDATA/system/add-ons/Switch2"
 ROM_DIR="$USERDATA/roms/switch2"
 ES_CFG="$USERDATA/system/configs/emulationstation"
 EDEN_DATA="$USERDATA/system/.local/share/eden"

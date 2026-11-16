@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="system/add-ons/Eglantine/assets/switch2.png" alt="Switch 2 for Batocera" width="420">
+  <img src="system/add-ons/Switch2/assets/switch2.png" alt="Switch 2 for Batocera" width="420">
 </p>
 
 <h1 align="center">Switch 2 for Batocera</h1>
@@ -11,9 +11,9 @@
 </p>
 
 <p align="center">
-  <img src="system/add-ons/Eglantine/assets/icon-eglantine.png" alt="Eglantine" width="64">
+  <img src="system/add-ons/Switch2/assets/icon-eglantine.png" alt="Eglantine" width="64">
   &nbsp;&nbsp;&nbsp;
-  <img src="system/add-ons/Eglantine/assets/icon-lichii.png" alt="Lichii" width="64">
+  <img src="system/add-ons/Switch2/assets/icon-lichii.png" alt="Lichii" width="64">
 </p>
 
 > [!IMPORTANT]
@@ -102,13 +102,13 @@ Options left on default use whatever is set in the emulator's own window. Eglant
 From the setup menu choose **Update emulators**, or:
 
 ```bash
-python3 /userdata/system/add-ons/Eglantine/Switch2-Updater.py --check
-python3 /userdata/system/add-ons/Eglantine/Switch2-Updater.py --update
+python3 /userdata/system/add-ons/Switch2/Switch2-Updater.py --check
+python3 /userdata/system/add-ons/Switch2/Switch2-Updater.py --update
 ```
 
 Each build updates on its own, so one failing doesn't block the others. Downloads are checked (size, file type, and SHA-256 when GitHub publishes it) before anything is replaced, and the previous build is kept in `update-backups/`.
 
-Settings live in `/userdata/system/add-ons/Eglantine/updater.conf`:
+Settings live in `/userdata/system/add-ons/Switch2/updater.conf`:
 
 ```ini
 lichii_tag=latest     # or pin a release, e.g. build-228
@@ -120,7 +120,7 @@ auto_update=0         # 1 = check the launched build once a day at game start
 **F1 > Applications > Switch 2 Uninstall**, the setup menu's **Uninstall**, or:
 
 ```bash
-bash /userdata/system/add-ons/Eglantine/Uninstall-Switch2.sh
+bash /userdata/system/add-ons/Switch2/Uninstall-Switch2.sh
 ```
 
 It asks before deleting the downloaded emulators and your Switch 2 options. It never touches your games, keys, firmware, saves or emulator settings.
@@ -142,7 +142,7 @@ It asks before deleting the downloaded emulators and your Switch 2 options. It n
 ```
 Install-Eglantine-GUI.sh                    setup menu
 Install-Eglantine-Batocera-Compatibility.sh installer
-system/add-ons/Eglantine/                   launcher, updater, settings helper, checker,
+system/add-ons/Switch2/                   launcher, updater, settings helper, checker,
                                             F1 shortcut scripts, uninstaller, icons
 system/configs/emulationstation/            Switch 2 system and per-game options
 system/services/switch2                     boot service (symlinks only)

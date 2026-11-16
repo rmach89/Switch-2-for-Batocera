@@ -17,7 +17,7 @@ import sys
 BATOCERA_CONF = os.environ.get("BATOCERA_CONF", "/userdata/system/batocera.conf")
 # Eglantine and Lichii both keep Eden's config folder and keys.
 QT_CONFIG = os.environ.get("EGLANTINE_QT_CONFIG", "/userdata/system/.config/eden/qt-config.ini")
-STATE_FILE = os.path.join(os.environ.get("EGLANTINE_ADDON_DIR", "/userdata/system/add-ons/Eglantine"),
+STATE_FILE = os.path.join(os.environ.get("EGLANTINE_ADDON_DIR", "/userdata/system/add-ons/Switch2"),
                           "settings-state.json")
 SYSTEM = "switch2"
 

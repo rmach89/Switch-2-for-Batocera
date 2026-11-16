@@ -17,7 +17,7 @@ set -u
 
 SOURCE_ROOT="$(cd "$(dirname "$0")" && pwd)"
 USERDATA="${USERDATA:-/userdata}"
-DEST="$USERDATA/system/add-ons/Eglantine"
+DEST="$USERDATA/system/add-ons/Switch2"
 ES_DEST="$USERDATA/system/configs/emulationstation"
 ROM_DIR="$USERDATA/roms/switch2"
 BACKUP_DIR="$DEST/install-backups/$(date +%Y%m%d-%H%M%S)"
@@ -40,7 +40,7 @@ fail() { printf '[Installer] ERROR: %s\n' "$*" >&2; exit 1; }
 
 [[ -d "$USERDATA/system" ]] || fail "Cannot find $USERDATA/system. Run this on Batocera."
 
-ADDON_SRC="$SOURCE_ROOT/system/add-ons/Eglantine"
+ADDON_SRC="$SOURCE_ROOT/system/add-ons/Switch2"
 ES_SRC="$SOURCE_ROOT/system/configs/emulationstation"
 for f in "$ADDON_SRC/Launch.sh" "$ADDON_SRC/Switch2-Updater.py" "$SOURCE_ROOT/system/services/switch2" \
          "$ES_SRC/es_systems_switch2.cfg" "$ES_SRC/es_features_switch2.cfg"; do
@@ -51,6 +51,27 @@ done
 # the live install: nothing to copy and the old files already overwritten.
 if [[ "$(cd "$ADDON_SRC" && pwd -P)" == "$(mkdir -p "$DEST" && cd "$DEST" && pwd -P)" ]]; then
     fail "The package was extracted directly into $USERDATA. Extract it into its own folder (e.g. $USERDATA/Switch-2-for-Batocera-main) and run the installer from there."
+fi
+
+# ----------------------------------------- move from the old folder name --
+# Earlier versions installed to add-ons/Eglantine. Move that install to
+# add-ons/Switch2 so downloaded emulators and settings are kept.
+OLD_DEST="$USERDATA/system/add-ons/Eglantine"
+if [[ -d "$OLD_DEST" && ! -L "$OLD_DEST" ]]; then
+    if [[ -z "$(ls -A "$DEST" 2>/dev/null)" ]]; then
+        rmdir "$DEST" 2>/dev/null
+        mv "$OLD_DEST" "$DEST" || fail "Could not move $OLD_DEST to $DEST"
+        log "Moved the existing install from add-ons/Eglantine to add-ons/Switch2."
+    else
+        # Both exist: keep the new folder, bring over emulators and settings
+        # it doesn't have yet, then remove the old folder.
+        for f in "$OLD_DEST"/*.AppImage "$OLD_DEST"/update-backups "$OLD_DEST"/update-info.json \
+                 "$OLD_DEST"/updater.conf "$OLD_DEST"/selected-emulator "$OLD_DEST"/settings-state.json; do
+            [[ -e "$f" && ! -e "$DEST/$(basename "$f")" ]] && mv "$f" "$DEST/"
+        done
+        rm -rf "$OLD_DEST"
+        log "Merged the old add-ons/Eglantine folder into add-ons/Switch2."
+    fi
 fi
 
 # ---------------------------------------------------------------- backup --

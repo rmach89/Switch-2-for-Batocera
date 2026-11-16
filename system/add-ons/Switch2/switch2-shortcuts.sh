@@ -4,7 +4,7 @@
 # after emulator updates; safe to run any time.
 set -u
 USERDATA="${USERDATA:-/userdata}"
-DEST="$USERDATA/system/add-ons/Eglantine"
+DEST="$USERDATA/system/add-ons/Switch2"
 APPS_USER="$USERDATA/system/.local/share/applications"
 APPS_SYS="${APPS_SYS:-/usr/share/applications}"
 ICONS="$DEST/assets"

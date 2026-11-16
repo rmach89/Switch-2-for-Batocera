@@ -6,7 +6,7 @@
 # Output goes to /userdata/system/logs/switch2-launch.log (last run only).
 set -u
 
-ADDON_DIR="${EGLANTINE_ADDON_DIR:-/userdata/system/add-ons/Eglantine}"
+ADDON_DIR="${EGLANTINE_ADDON_DIR:-/userdata/system/add-ons/Switch2}"
 BATOCERA_CONF="${BATOCERA_CONF:-/userdata/system/batocera.conf}"
 BUILD_FILE="$ADDON_DIR/selected-emulator"
 SETTINGS_HELPER="$ADDON_DIR/eglantine-settings.py"

@@ -45,7 +45,7 @@ build, verification); otherwise extract the ZIP again when you need it.
 
 UNINSTALL
 F1 > Applications > Switch 2 Uninstall, or the setup menu's "Uninstall", or:
-  bash /userdata/system/add-ons/Eglantine/Uninstall-Switch2.sh
+  bash /userdata/system/add-ons/Switch2/Uninstall-Switch2.sh
 It asks whether to delete the downloaded emulators and your Switch 2 options.
 It never deletes your games, keys, firmware, saves or emulator settings.
 
@@ -72,12 +72,12 @@ between them.
 
 UPDATING
 Setup menu > "Update emulators", or:
-  python3 /userdata/system/add-ons/Eglantine/Switch2-Updater.py --check
-  python3 /userdata/system/add-ons/Eglantine/Switch2-Updater.py --update
+  python3 /userdata/system/add-ons/Switch2/Switch2-Updater.py --check
+  python3 /userdata/system/add-ons/Switch2/Switch2-Updater.py --update
 Each build updates on its own; one failing does not block the others.
 Downloads are checked (size, file type, and SHA-256 when GitHub publishes
 it) before replacing anything; the previous build is kept in update-backups/.
-Settings live in /userdata/system/add-ons/Eglantine/updater.conf:
+Settings live in /userdata/system/add-ons/Switch2/updater.conf:
   lichii_tag=latest      (or pin, e.g. build-228)
   auto_update=0          (1 = check the launched build once a day at game start)
 The old Eglantine-Updater.py and Lichii-Updater.py commands still work.

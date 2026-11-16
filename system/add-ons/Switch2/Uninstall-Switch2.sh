@@ -14,7 +14,7 @@ set -u
 
 main() {
     local USERDATA="${USERDATA:-/userdata}"
-    local DEST="$USERDATA/system/add-ons/Eglantine"
+    local DEST="$USERDATA/system/add-ons/Switch2"
     local ES="$USERDATA/system/configs/emulationstation"
     local CONF="$USERDATA/system/batocera.conf"
     local APPS_USER="$USERDATA/system/.local/share/applications"
@@ -48,7 +48,7 @@ main() {
         fi
     }
 
-    if [[ ! -d "$DEST" && ! -f "$ES/es_systems_switch2.cfg" ]]; then
+    if [[ ! -d "$DEST" && ! -d "$USERDATA/system/add-ons/Eglantine" && ! -f "$ES/es_systems_switch2.cfg" ]]; then
         echo "The Switch 2 add-on is not installed."; (( YES )) || read -r -p "Press Enter..." _; return 0
     fi
 
@@ -86,6 +86,15 @@ main() {
         grep -v -e '^switch2\.' -e '^switch2\[' "$CONF.switch2-bak" > "$CONF.tmp" && mv "$CONF.tmp" "$CONF"
     fi
 
+    # Leftover folder from versions that installed to add-ons/Eglantine.
+    local OLD_DEST="$USERDATA/system/add-ons/Eglantine"
+    if [[ -d "$OLD_DEST" && ! -L "$OLD_DEST" ]]; then
+        if [[ ! -d "$DEST" ]]; then
+            mv "$OLD_DEST" "$DEST"
+        else
+            rm -rf "$OLD_DEST"
+        fi
+    fi
     if [[ -d "$DEST" ]]; then
         if (( KEEP_EMU )); then
             echo "[Uninstall] Removing add-on scripts; keeping emulator builds in $DEST"
