@@ -61,11 +61,11 @@ Builds are downloaded from those official release pages by the installer, never 
 
 ## Install
 
-1. Download the latest zip from **Releases** and copy it to Batocera.
-2. Extract it into its **own folder**, for example `/userdata/s2pkg`. Don't extract it straight into `/userdata`; the installer stops if you do.
+1. On this page, click **Code > Download ZIP** and copy the zip to Batocera (for example into `/userdata`).
+2. Extract it. You get a folder named `Switch-2-for-Batocera-main`. Keep it as its **own folder**; don't move its contents straight into `/userdata` (the installer stops if you do).
 3. Open a terminal (F1 > Applications > xterm, or SSH) and run:
    ```bash
-   bash /userdata/s2pkg/Install-Eglantine-GUI.sh
+   bash /userdata/Switch-2-for-Batocera-main/Install-Eglantine-GUI.sh
    ```
 4. Choose **Install / repair**. You can download all five builds, or just Eglantine PGO and Lichii PGO.
 5. Open **F1 > Applications > Eglantine** (or Lichii) to install your keys and firmware and map your controller. Set an exit-game hotkey there too.

@@ -76,8 +76,9 @@ choose() {   # prints the chosen index
 if (( ${#AVAIL[@]} == 0 )); then
     message "No $TITLE build is installed yet.
 
-Run the setup menu from the extracted package folder:
-  bash /userdata/s2pkg/Install-Eglantine-GUI.sh
+Run the setup menu (Install-Eglantine-GUI.sh in the folder you
+extracted the package to, for example
+  bash /userdata/Switch-2-for-Batocera-main/Install-Eglantine-GUI.sh)
 and choose Install / repair or Update emulators."
     exit 1
 fi

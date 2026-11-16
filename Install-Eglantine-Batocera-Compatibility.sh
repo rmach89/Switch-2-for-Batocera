@@ -2,7 +2,7 @@
 # Switch 2 (Eglantine / Lichii) installer for Batocera.
 #
 # Extract the package ZIP anywhere EXCEPT directly into /userdata (for example
-# /userdata/s2pkg), then run from that folder:
+# /userdata/Switch-2-for-Batocera-main), then run from that folder:
 #   bash Install-Eglantine-Batocera-Compatibility.sh [options]
 #
 # Options:
@@ -50,7 +50,7 @@ done
 # Extracting the ZIP straight into /userdata would put the package on top of
 # the live install: nothing to copy and the old files already overwritten.
 if [[ "$(cd "$ADDON_SRC" && pwd -P)" == "$(mkdir -p "$DEST" && cd "$DEST" && pwd -P)" ]]; then
-    fail "The package was extracted directly into $USERDATA. Extract it into its own folder (e.g. $USERDATA/s2pkg) and run the installer from there."
+    fail "The package was extracted directly into $USERDATA. Extract it into its own folder (e.g. $USERDATA/Switch-2-for-Batocera-main) and run the installer from there."
 fi
 
 # ---------------------------------------------------------------- backup --

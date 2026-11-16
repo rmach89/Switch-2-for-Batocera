@@ -15,9 +15,10 @@ REQUIREMENTS
 
 INSTALL
 1. Copy this ZIP to Batocera and extract it into its OWN folder, for example
-   /userdata/s2pkg   (do not extract it directly into /userdata).
+   /userdata/Switch-2-for-Batocera-main (that is the folder GitHub's
+   "Download ZIP" creates; do not extract it directly into /userdata).
 2. From the Batocera terminal (or F1 file manager > Applications > xterm):
-     bash /userdata/s2pkg/Install-Eglantine-GUI.sh
+     bash /userdata/Switch-2-for-Batocera-main/Install-Eglantine-GUI.sh
 3. Choose "Install / repair". Downloads show live progress.
 4. Choose "Open emulator window" to install your keys and firmware and to map
    your controller. Set an "exit game" hotkey there too, because this system
