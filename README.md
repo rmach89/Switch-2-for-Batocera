@@ -33,7 +33,7 @@
 
 ![Advanced game options](docs/images/es-options.png)
 
-**F1 menu shortcuts** for Eglantine, Lichii and Switch 2 Uninstall.
+**F1 menu shortcuts** for Eglantine, Lichii, Switch 2 Update and Switch 2 Uninstall.
 
 ![F1 Applications menu](docs/images/f1.png)
 
@@ -92,7 +92,7 @@ To install without menus, add options after `bash -s --`:
 ... | bash -s -- --download-only         # fetch the package, install later
 ```
 
-Run the same command again any time to update the add-on itself. The setup menu stays available at `bash /userdata/Switch-2-for-Batocera/Install-Eglantine-GUI.sh`.
+After that, use **F1 > Applications > Switch 2 Update** to keep the add-on and emulators current (running the same command again also works). The setup menu stays available at `bash /userdata/Switch-2-for-Batocera/Install-Eglantine-GUI.sh`.
 
 ## Install from a zip
 
@@ -134,7 +134,13 @@ Options left on default use whatever is set in the emulator's own window. Eglant
 
 ## Updating
 
-From the setup menu choose **Update emulators**, or:
+**F1 > Applications > Switch 2 Update** updates everything in one go: first the add-on itself from this repo, then every emulator build you have installed. It shows a summary when it's done and keeps a log at `/userdata/system/add-ons/Switch2/update.log`.
+
+- Because this repo is private, updating the add-on needs your read-only GitHub token. It asks for it, and can remember it on that Batocera (stored readable only by root in the add-on folder, deleted on uninstall). Leave it empty to update only the emulators.
+- If a remembered token stops working (expired or deleted), it offers to forget it so you're asked for a new one.
+- The same thing is in the setup menu as **Update everything**. Add-on updates need an install done with the curl command; a zip install can still update its emulators.
+
+To update only the emulators, use the setup menu's **Update emulators only**, or:
 
 ```bash
 python3 /userdata/system/add-ons/Switch2/Switch2-Updater.py --check

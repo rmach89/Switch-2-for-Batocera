@@ -62,7 +62,7 @@ free_mb="$(df -Pm "$USERDATA" 2>/dev/null | awk 'NR==2{print $4}')"
   || warn "Only ${free_mb} MB free on userdata (updates need room for a second copy)"; }
 
 hdr "Add-on files"
-for f in Launch.sh Switch2-Updater.py eglantine-settings.py Eglantine-Compatibility-Check.sh updater.conf; do
+for f in Launch.sh Switch2-Updater.py Update-Switch2.sh eglantine-settings.py Eglantine-Compatibility-Check.sh updater.conf; do
   [[ -f "$ADDON/$f" ]] && ok "$f" || fail "Missing: $ADDON/$f"
 done
 [[ -x "$ADDON/Launch.sh" ]] || warn "Launch.sh not executable (ES runs it through bash, so this is OK)"
@@ -81,7 +81,7 @@ case "$st" in
   *"theme logo links: 0"*|"") warn "Switch 2 logo not linked into any theme (cosmetic; the service links it at boot)" ;;
   *) ok "Switch 2 logo in themes: ${st#*theme logo links: }" ;;
 esac
-for f in eglantine lichii uninstall; do
+for f in eglantine lichii update uninstall; do
   [[ -f "$USERDATA/system/.local/share/applications/switch2-$f.desktop" ]] \
     && ok "F1 shortcut: switch2-$f" || warn "F1 shortcut missing: switch2-$f (re-run Install / repair)"
 done

@@ -77,7 +77,7 @@ fi
 # ---------------------------------------------------------------- backup --
 mkdir -p "$BACKUP_DIR" || fail "Cannot create backup folder $BACKUP_DIR"
 # Back up scripts/configs only; AppImages are large and are not replaced here.
-find "$DEST" -maxdepth 1 -type f ! -name '*.AppImage' ! -name '*.download' \
+find "$DEST" -maxdepth 1 -type f ! -name '*.AppImage' ! -name '*.download' ! -name '.github-token' \
     -exec cp -a {} "$BACKUP_DIR/" \; 2>/dev/null
 for name in es_systems_switch2.cfg es_features_switch2.cfg; do
     [[ -f "$ES_DEST/$name" ]] && cp -a "$ES_DEST/$name" "$BACKUP_DIR/"
@@ -109,6 +109,16 @@ EOF
 log "Installed add-on to $DEST and ES configs to $ES_DEST"
 
 cp -f "$SOURCE_ROOT/README-INSTALL.txt" "$DEST/" 2>/dev/null
+# Online updater for the setup menu's "Update this add-on", and the version
+# this package came from (written by install.sh; absent for zip installs).
+if [[ -f "$SOURCE_ROOT/install.sh" ]]; then
+    cp -f "$SOURCE_ROOT/install.sh" "$DEST/install.sh" && chmod +x "$DEST/install.sh"
+fi
+if [[ -f "$SOURCE_ROOT/.addon-version" ]]; then
+    cp -f "$SOURCE_ROOT/.addon-version" "$DEST/addon-version"
+else
+    rm -f "$DEST/addon-version"
+fi
 # Older versions kept a package copy for an F1 "Setup" shortcut; no longer used.
 rm -rf "$DEST/package"
 
@@ -164,7 +174,7 @@ fi
 
 # ------------------------------------------------- shortcuts with icons --
 USERDATA="$USERDATA" APPS_SYS="$APPS_SYS" LOGO_DEST="$LOGO_DEST" THEME_ROOTS="${THEME_ROOTS:-}" bash "$DEST/switch2-shortcuts.sh" \
-    && log "F1 shortcuts: Applications > Eglantine, Lichii, Switch 2 Uninstall." \
+    && log "F1 shortcuts: Applications > Eglantine, Lichii, Switch 2 Update, Switch 2 Uninstall." \
     || warn "Could not create the F1 shortcuts."
 run_service start
 log "Boot service: $(run_service status)"

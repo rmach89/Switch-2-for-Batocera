@@ -183,9 +183,11 @@ fi
 [[ -f "$INSTALLER" ]] || { echo "Missing $INSTALLER - run this from the extracted package folder."; pause; exit 1; }
 
 while true; do
-    choice=$(ui_menu "Choose an action:" \
+    VER="$(head -n 1 "$ADDON/addon-version" 2>/dev/null | cut -c1-7)"
+    choice=$(ui_menu "Add-on version: ${VER:-unknown}. Choose an action:" \
         1 "Install / repair" \
-        2 "Update emulators" \
+        2 "Update everything (add-on and emulators)" \
+        u "Update emulators only" \
         3 "Choose default emulator build" \
         4 "Open emulator window (keys, firmware, controllers)" \
         5 "Run verification" \
@@ -195,7 +197,15 @@ while true; do
         9 "Exit") || exit 0
     case "$choice" in
         1) do_install ;;
-        2) do_update ;;
+        2) if [[ -f "$ADDON/Update-Switch2.sh" ]]; then
+               bash "$ADDON/Update-Switch2.sh"
+               # The add-on update may have replaced this menu; reopen the new one.
+               [[ -f "$ROOT/Install-Eglantine-GUI.sh" ]] && exec bash "$ROOT/Install-Eglantine-GUI.sh"
+               [[ -f /userdata/Switch-2-for-Batocera/Install-Eglantine-GUI.sh ]] && exec bash /userdata/Switch-2-for-Batocera/Install-Eglantine-GUI.sh
+           else
+               need_install
+           fi ;;
+        u) do_update ;;
         3) do_default ;;
         4) do_open_emulator ;;
         5) need_install && { bash "$CHECKER" > "$LOG" 2>&1; ui_file "Verification" "$LOG"; } ;;

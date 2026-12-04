@@ -1,5 +1,6 @@
 #!/bin/bash
-# Creates the F1 menu shortcuts: Eglantine, Lichii and Switch 2 Uninstall,
+# Creates the F1 menu shortcuts: Eglantine, Lichii, Switch 2 Update and
+# Switch 2 Uninstall,
 # each with its own bundled icon (assets/icon-*.png). Run by the installer and
 # after emulator updates; safe to run any time.
 set -u
@@ -32,6 +33,9 @@ desktop switch2-eglantine.desktop "Eglantine" \
     "Open Eglantine (Standard, PGO, PokeDinner or Orchid)" "$DEST/switch2-open.sh eglantine" "$ICONS/icon-eglantine.png"
 desktop switch2-lichii.desktop "Lichii" \
     "Open Lichii (Standard, PGO or Fritchii)" "$DEST/switch2-open.sh lichii" "$ICONS/icon-lichii.png"
+desktop switch2-update.desktop "Switch 2 Update" \
+    "Update the Switch 2 add-on and its emulators" \
+    "$DEST/switch2-terminal.sh $DEST/Update-Switch2.sh" "$ICONS/icon-update.png"
 desktop switch2-uninstall.desktop "Switch 2 Uninstall" \
     "Remove the Switch 2 add-on (keeps games, keys and saves)" \
     "$DEST/switch2-terminal.sh $DEST/Uninstall-Switch2.sh" "$ICONS/icon-switch2.png"
