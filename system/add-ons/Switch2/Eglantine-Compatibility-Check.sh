@@ -91,9 +91,10 @@ selected="$(awk 'index($0,"switch2.eglantine_build=")==1{v=substr($0,25)} END{pr
 [[ -z "$selected" ]] && selected="$(tr -d '[:space:]' < "$ADDON/selected-emulator" 2>/dev/null)"
 selected="${selected:-standard}"
 declare -A FILES=([standard]=eglantine_standard [pgo]=eglantine_pgo [pokedinner]=eglantine_pokedinner \
-                  [lichii_standard]=lichii_standard [lichii_pgo]=lichii_pgo)
+                  [lichii_standard]=lichii_standard [lichii_pgo]=lichii_pgo \
+                  [orchid_standard]=orchid_standard [orchid_pgo]=orchid_pgo [fritchii]=fritchii)
 any=0
-for kind in standard pgo pokedinner lichii_standard lichii_pgo; do
+for kind in standard pgo pokedinner lichii_standard lichii_pgo orchid_standard orchid_pgo fritchii; do
   app="$ADDON/${FILES[$kind]}.AppImage"
   tag=""
   command -v python3 >/dev/null 2>&1 && [[ -f "$ADDON/update-info.json" ]] && \
@@ -114,6 +115,10 @@ done
 hdr "Keys, firmware, games"
 if ls "$EDEN_DATA"/keys/prod.keys >/dev/null 2>&1; then ok "prod.keys present"
 else warn "No prod.keys in $EDEN_DATA/keys (games will not start without keys from your console)"; fi
+if [[ -f "$ADDON/fritchii.AppImage" ]]; then
+  if ls "$USERDATA/system/.local/share/fritchii/keys/prod.keys" >/dev/null 2>&1; then ok "Fritchii: prod.keys present"
+  else warn "Fritchii keeps its own data folder: install keys and firmware in Fritchii too (F1 > Lichii > Fritchii)"; fi
+fi
 if [[ -d "$EDEN_DATA/nand/system/Contents/registered" ]] && \
    find "$EDEN_DATA/nand/system/Contents/registered" -mindepth 1 -print -quit 2>/dev/null | grep -q .; then
   ok "Firmware installed"

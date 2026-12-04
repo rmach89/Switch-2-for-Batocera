@@ -7,6 +7,8 @@ lichii_tag=latest
 # GitHub repos to try, in order (owner/repo, comma separated).
 eglantine_repos=Djihads80/Eglantine,Eglantine-Community/Eglantine
 lichii_repos=zortos293/Lichii
+orchid_repos=MythosOfs/Orchid
+fritchii_repos=Frizti/Fritchii
 
 # Check for emulator updates when a game starts (at most once a day).
 # Off by default: an update can download several hundred MB and would delay

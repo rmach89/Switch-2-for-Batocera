@@ -73,6 +73,9 @@ case "$BUILD" in
     pokedinner|poke_dinner) BUILD=pokedinner; APP="eglantine_pokedinner.AppImage" ;;
     lichii_standard|lichii) BUILD=lichii_standard; APP="lichii_standard.AppImage" ;;
     lichii_pgo)      APP="lichii_pgo.AppImage" ;;
+    orchid_standard|orchid) BUILD=orchid_standard; APP="orchid_standard.AppImage" ;;
+    orchid_pgo)      APP="orchid_pgo.AppImage" ;;
+    fritchii)        APP="fritchii.AppImage" ;;
     *) warn "Unknown build '$BUILD'; using Eglantine Standard."; BUILD=standard; APP="eglantine_standard.AppImage" ;;
 esac
 EMULATOR="$ADDON_DIR/$APP"
@@ -144,10 +147,18 @@ fi
 log "Launching: $GAME_PATH"
 
 # ------------------------------------------------- per-game ES settings --
-# Lichii keeps Eden/Eglantine's config folders and keys, so this applies to
-# every build.
-if [[ -n "$PYTHON" && -f "$SETTINGS_HELPER" ]]; then
-    "$PYTHON" "$SETTINGS_HELPER" "$ROM_INPUT" || warn "Settings helper failed; continuing with emulator defaults."
+# Eglantine, PokeDinner, Lichii and Orchid share Eden's config folder.
+# Fritchii keeps its own (data in ~/.local/share/fritchii), so its settings
+# go to its own config file, and only once Fritchii has created that file.
+SETTINGS_ENV=()
+if [[ "$BUILD" == fritchii ]]; then
+    FRITCHII_CONFIG="${FRITCHII_QT_CONFIG:-/userdata/system/.config/fritchii/qt-config.ini}"
+    SETTINGS_ENV=(EGLANTINE_QT_CONFIG="$FRITCHII_CONFIG" SWITCH2_SETTINGS_STATE=settings-state-fritchii.json)
+fi
+if [[ "$BUILD" == fritchii && ! -f "$FRITCHII_CONFIG" ]]; then
+    log "Fritchii has no config file yet ($FRITCHII_CONFIG); ES settings apply after its first run."
+elif [[ -n "$PYTHON" && -f "$SETTINGS_HELPER" ]]; then
+    env "${SETTINGS_ENV[@]}" "$PYTHON" "$SETTINGS_HELPER" "$ROM_INPUT" || warn "Settings helper failed; continuing with emulator defaults."
 else
     warn "Python 3 or settings helper missing; ES per-game settings not applied."
 fi

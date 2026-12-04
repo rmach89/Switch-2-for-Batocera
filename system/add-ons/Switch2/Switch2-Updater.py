@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Switch 2 emulator updater for Batocera (Eglantine, Eglantine PGO, PokeDinner,
-Lichii, Lichii PGO).
+Lichii, Lichii PGO, Orchid, Orchid PGO, Fritchii).
 
 Every build is installed under a stable filename in the add-on folder, so
 Launch.sh never needs editing after an update.
@@ -102,6 +102,10 @@ EGLANTINE_REPOS = [r.strip() for r in CONF.get(
     "eglantine_repos", "Djihads80/Eglantine,Eglantine-Community/Eglantine").split(",") if r.strip()]
 LICHII_REPOS = [r.strip() for r in CONF.get(
     "lichii_repos", "zortos293/Lichii").split(",") if r.strip()]
+ORCHID_REPOS = [r.strip() for r in CONF.get(
+    "orchid_repos", "MythosOfs/Orchid").split(",") if r.strip()]
+FRITCHII_REPOS = [r.strip() for r in CONF.get(
+    "fritchii_repos", "Frizti/Fritchii").split(",") if r.strip()]
 LICHII_TAG = arg_value("--lichii-tag", CONF.get("lichii_tag", "latest"))
 POKEDINNER_API = CONF.get(
     "pokedinner_api",
@@ -114,7 +118,19 @@ BUILDS = {
     "pokedinner":      ("eglantine_pokedinner.AppImage", "pokedinner", None),
     "lichii_standard": ("lichii_standard.AppImage",    "lichii",    f"lichii-linux-{ARCH}.AppImage"),
     "lichii_pgo":      ("lichii_pgo.AppImage",         "lichii",    f"lichii-linux-{ARCH}-pgo.AppImage"),
+    # Orchid puts its version in the file name: orchid-<version>-linux-<arch>[-pgo].AppImage
+    "orchid_standard": ("orchid_standard.AppImage",    "orchid",
+                        re.compile(rf"^orchid-.+-linux-{ARCH}\.AppImage$", re.I)),
+    "orchid_pgo":      ("orchid_pgo.AppImage",         "orchid",
+                        re.compile(rf"^orchid-.+-linux-{ARCH}-pgo\.AppImage$", re.I)),
+    # Fritchii (a Lichii fork) ships one Linux build per release:
+    # Fritchii-v<version>-Linux-x86_64.AppImage
+    "fritchii":        ("fritchii.AppImage",           "fritchii",
+                        re.compile(rf"^Fritchii-.+-Linux-{ARCH}\.AppImage$", re.I)),
 }
+# Builds that may not exist for every CPU, or not yet at all: a missing
+# release is reported as "not available yet" instead of an error.
+OPTIONAL_BUILDS = {"orchid_standard", "orchid_pgo", "fritchii"}
 
 
 def log(msg):
@@ -177,13 +193,20 @@ def github_releases(repo, tag=None):
 
 
 def find_github_asset(repos, asset_name, tag=None):
-    """First (release, asset) across repos where an exact asset name exists."""
+    """First (release, asset) across repos whose asset matches.
+
+    asset_name is an exact file name, or a compiled regex for builds that put
+    a version in the file name."""
+    def matches(name):
+        if hasattr(asset_name, "match"):
+            return bool(asset_name.match(name or ""))
+        return name == asset_name
     last_error = None
     for repo in repos:
         try:
             for rel in github_releases(repo, tag):
                 for a in rel.get("assets", []):
-                    if a.get("name") == asset_name:
+                    if matches(a.get("name")):
                         return repo, rel, a
         except urllib.error.HTTPError as e:
             last_error = f"{repo}: HTTP {e.code}"
@@ -191,7 +214,8 @@ def find_github_asset(repos, asset_name, tag=None):
                 last_error += " (GitHub rate limit? set github_token in updater.conf)"
         except (urllib.error.URLError, OSError, ValueError) as e:
             last_error = f"{repo}: {e}"
-    raise RuntimeError(f"asset {asset_name} not found" + (f" ({last_error})" if last_error else ""))
+    label = asset_name.pattern if hasattr(asset_name, "pattern") else asset_name
+    raise LookupError(f"no release has {label}" + (f" ({last_error})" if last_error else ""))
 
 
 def find_pokedinner_asset():
@@ -218,6 +242,10 @@ def resolve(kind):
         return find_github_asset(EGLANTINE_REPOS, asset_name)
     if source == "lichii":
         return find_github_asset(LICHII_REPOS, asset_name, LICHII_TAG)
+    if source == "orchid":
+        return find_github_asset(ORCHID_REPOS, asset_name)
+    if source == "fritchii":
+        return find_github_asset(FRITCHII_REPOS, asset_name)
     return find_pokedinner_asset()
 
 
@@ -372,6 +400,12 @@ def main():
             continue
         try:
             origin, rel, asset = resolve(kind)
+        except LookupError as e:
+            if kind in OPTIONAL_BUILDS:
+                log(f"{kind}: not available yet for {ARCH} ({e}); skipped")
+                continue
+            failures.append(f"{kind}: {e}")
+            continue
         except Exception as e:  # noqa: BLE001 - report and continue with others
             failures.append(f"{kind}: {e}")
             continue

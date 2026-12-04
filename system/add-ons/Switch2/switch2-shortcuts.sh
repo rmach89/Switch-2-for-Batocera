@@ -29,9 +29,9 @@ mkdir -p "$APPS_USER"
 rm -f "$ICONS"/icon-eglantine.svg "$ICONS"/icon-lichii.svg "$ICONS"/switch2-icon.png
 
 desktop switch2-eglantine.desktop "Eglantine" \
-    "Open Eglantine (Standard, PGO or PokeDinner)" "$DEST/switch2-open.sh eglantine" "$ICONS/icon-eglantine.png"
+    "Open Eglantine (Standard, PGO, PokeDinner or Orchid)" "$DEST/switch2-open.sh eglantine" "$ICONS/icon-eglantine.png"
 desktop switch2-lichii.desktop "Lichii" \
-    "Open Lichii (Standard or PGO)" "$DEST/switch2-open.sh lichii" "$ICONS/icon-lichii.png"
+    "Open Lichii (Standard, PGO or Fritchii)" "$DEST/switch2-open.sh lichii" "$ICONS/icon-lichii.png"
 desktop switch2-uninstall.desktop "Switch 2 Uninstall" \
     "Remove the Switch 2 add-on (keeps games, keys and saves)" \
     "$DEST/switch2-terminal.sh $DEST/Uninstall-Switch2.sh" "$ICONS/icon-switch2.png"

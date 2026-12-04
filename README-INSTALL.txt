@@ -1,9 +1,11 @@
 Nintendo Switch 2 emulation for Batocera — Eglantine + Lichii
 ==============================================================
 
-Adds a "Nintendo Switch 2" system to EmulationStation with five emulator
+Adds a "Nintendo Switch 2" system to EmulationStation with eight emulator
 builds you can pick per game: Eglantine Standard, Eglantine PGO, Eglantine
-PokeDinner, Lichii Standard and Lichii PGO.
+PokeDinner, Lichii Standard, Lichii PGO, Orchid, Orchid PGO and Fritchii.
+Fritchii keeps its own data folder (~/.local/share/fritchii), so install your
+keys and firmware in it too (F1 > Lichii > Fritchii).
 
 REQUIREMENTS
 - Batocera on x86_64 or aarch64, with glibc 2.39 or newer. Both Eglantine
@@ -27,8 +29,8 @@ INSTALL
 5. Restart EmulationStation (Main menu > Quit > Restart EmulationStation).
 
 After installing, the F1 file manager has three shortcuts under Applications:
-  Eglantine           asks Standard / PGO / PokeDinner, then opens it
-  Lichii              asks Standard / PGO, then opens it
+  Eglantine           asks Standard / PGO / PokeDinner / Orchid / Orchid PGO
+  Lichii              asks Standard / PGO / Fritchii
   Switch 2 Uninstall  removes the add-on
 Only builds you have downloaded are offered; with one installed it opens
 straight away. Icons: Eglantine = flower, Lichii = litchi fruit,
@@ -67,8 +69,8 @@ CHOOSING A BUILD AND SETTINGS
   configuration > Nintendo Switch 2, or the setup menu's
   "Choose default emulator build".
 Options you leave on default use whatever is set in the emulator's own window.
-Lichii and Eglantine share the same config folder, so settings carry over
-between them.
+Eglantine, Lichii and Orchid share the same config folder, so settings carry
+over between them. Fritchii keeps its own.
 
 UPDATING
 Setup menu > "Update emulators", or:

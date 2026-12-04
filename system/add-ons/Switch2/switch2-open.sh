@@ -1,7 +1,7 @@
 #!/bin/bash
 # Opens Eglantine or Lichii from the F1 menu, asking which build first.
-#   switch2-open.sh eglantine    Standard / PGO / PokeDinner
-#   switch2-open.sh lichii       Standard / PGO
+#   switch2-open.sh eglantine    Standard / PGO / PokeDinner / Orchid / Orchid PGO
+#   switch2-open.sh lichii       Standard / PGO / Fritchii
 # Only installed builds are offered; with just one installed it opens directly.
 # Uses a zenity/yad window when available, otherwise a small terminal menu.
 set -u
@@ -11,11 +11,11 @@ MODE="${2:-}"
 
 case "$FAMILY" in
     eglantine) TITLE="Eglantine"
-               FILES=(eglantine_standard eglantine_pgo eglantine_pokedinner)
-               LABELS=("Standard" "PGO (faster on most CPUs)" "PokeDinner") ;;
+               FILES=(eglantine_standard eglantine_pgo eglantine_pokedinner orchid_standard orchid_pgo)
+               LABELS=("Standard" "PGO (faster on most CPUs)" "PokeDinner" "Orchid (fork, AMD fixes)" "Orchid PGO") ;;
     lichii)    TITLE="Lichii"
-               FILES=(lichii_standard lichii_pgo)
-               LABELS=("Standard" "PGO (faster on most CPUs)") ;;
+               FILES=(lichii_standard lichii_pgo fritchii)
+               LABELS=("Standard" "PGO (faster on most CPUs)" "Fritchii (fork, own keys and saves)") ;;
     *) echo "Usage: $0 eglantine|lichii"; exit 2 ;;
 esac
 
@@ -53,15 +53,15 @@ choose() {   # prints the chosen index
         for i in "${AVAIL[@]}"; do opts+=("$i" "${LABELS[$i]}"); done
         zenity --list --title="$TITLE" --text="Which $TITLE build do you want to open?" \
             --column="#" --column="Build" --hide-column=1 --print-column=1 \
-            --width=380 --height=260 "${opts[@]}" 2>/dev/null
+            --width=400 --height=320 "${opts[@]}" 2>/dev/null
     elif [[ "$GUI" == yad ]]; then
         for i in "${AVAIL[@]}"; do opts+=("$i" "${LABELS[$i]}"); done
         yad --list --title="$TITLE" --text="Which $TITLE build do you want to open?" \
             --column="#" --column="Build" --hide-column=1 --print-column=1 --separator="" \
-            --width=380 --height=260 "${opts[@]}" 2>/dev/null
+            --width=400 --height=320 "${opts[@]}" 2>/dev/null
     elif [[ $TUI != text ]]; then
         for i in "${AVAIL[@]}"; do opts+=("$i" "${LABELS[$i]}"); done
-        $TUI --title "$TITLE" --menu "Which $TITLE build do you want to open?" 14 60 5 \
+        $TUI --title "$TITLE" --menu "Which $TITLE build do you want to open?" 16 64 6 \
             "${opts[@]}" 3>&1 1>&2 2>&3
     else
         printf '\n%s - which build?\n' "$TITLE" >&2

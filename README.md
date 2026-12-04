@@ -6,8 +6,8 @@
 
 <p align="center">
   Adds a <b>Nintendo Switch 2</b> system to Batocera's EmulationStation, running the
-  <b>Eglantine</b> and <b>Lichii</b> emulators, with an installer, updater, per-game settings
-  and F1 menu shortcuts.
+  <b>Eglantine</b> and <b>Lichii</b> emulators (plus the <b>Orchid</b> and <b>Fritchii</b> forks),
+  with an installer, updater, per-game settings and F1 menu shortcuts.
 </p>
 
 <p align="center">
@@ -37,7 +37,7 @@
 
 ![F1 Applications menu](docs/images/f1.png)
 
-Clicking Eglantine or Lichii asks which build to open. Only the builds you've downloaded are listed, and if just one is installed it opens straight away.
+Clicking Eglantine or Lichii asks which build to open: Eglantine offers Standard, PGO, PokeDinner, Orchid and Orchid PGO; Lichii offers Standard, PGO and Fritchii. Only the builds you've downloaded are listed, and if just one is installed it opens straight away.
 
 <img src="docs/images/chooser.png" alt="Build chooser" width="460">
 
@@ -50,8 +50,14 @@ Clicking Eglantine or Lichii asks which build to open. Only the builds you've do
 | Eglantine PokeDinner | Franseven's PokeDinner fork on git.eden-emu.dev | `eglantine_pokedinner.AppImage` |
 | Lichii Standard | [zortos293/Lichii](https://github.com/zortos293/Lichii/releases) | `lichii_standard.AppImage` |
 | Lichii PGO | [zortos293/Lichii](https://github.com/zortos293/Lichii/releases) | `lichii_pgo.AppImage` |
+| Orchid | [MythosOfs/Orchid](https://github.com/MythosOfs/Orchid) (Eglantine fork, AMD and Mario Tennis Fever fixes) | `orchid_standard.AppImage` |
+| Orchid PGO | [MythosOfs/Orchid](https://github.com/MythosOfs/Orchid) | `orchid_pgo.AppImage` |
+| Fritchii | [Frizti/Fritchii](https://github.com/Frizti/Fritchii/releases) (Lichii fork) | `fritchii.AppImage` |
 
-Builds are downloaded from those official release pages by the installer, never bundled here. PGO builds are usually the fastest. On ARM (aarch64) Batocera, the ARM versions of Eglantine and Lichii are used; PokeDinner has no ARM build.
+Builds are downloaded from those official release pages by the installer, never bundled here. PGO builds are usually the fastest. On ARM (aarch64) Batocera, the ARM versions of Eglantine and Lichii are used; PokeDinner, Orchid and Fritchii have no ARM builds and are skipped there.
+
+> [!NOTE]
+> Eglantine, PokeDinner, Lichii and Orchid share Eden's folders, so keys, firmware, saves and settings carry over between them. **Fritchii keeps its own** (`~/.local/share/fritchii`): install your keys and firmware in Fritchii as well (F1 > Lichii > Fritchii). Fritchii's AppImage can also update itself.
 
 ## Requirements
 
@@ -67,7 +73,7 @@ Builds are downloaded from those official release pages by the installer, never 
    ```bash
    bash /userdata/Switch-2-for-Batocera-main/Install-Eglantine-GUI.sh
    ```
-4. Choose **Install / repair**. You can download all five builds, or just Eglantine PGO and Lichii PGO.
+4. Choose **Install / repair**. You can download all eight builds, or just Eglantine PGO and Lichii PGO.
 5. Open **F1 > Applications > Eglantine** (or Lichii) to install your keys and firmware and map your controller. Set an exit-game hotkey there too.
 6. Restart EmulationStation.
 
@@ -95,7 +101,7 @@ For `.sw2` folders the newest update launches by default; set **GAME VERSION** t
 - **One game:** the game's *Advanced game options* > **EMULATOR BUILD**, plus graphics and CPU options.
 - **All games:** *Game settings > Per-system advanced configuration > Nintendo Switch 2*, or **Choose default emulator build** in the setup menu.
 
-Options left on default use whatever is set in the emulator's own window. Eglantine and Lichii share the same config folder, so settings carry over between them.
+Options left on default use whatever is set in the emulator's own window. Eglantine, Lichii and Orchid share the same config folder, so settings carry over between them. Fritchii has its own: ES settings apply to it once Fritchii has been opened once and created its config.
 
 ## Updating
 
@@ -134,6 +140,7 @@ It asks before deleting the downloaded emulators and your Switch 2 options. It n
 ## Known limits
 
 - Tested in a simulated Batocera layout, not yet on real hardware.
+- Fritchii's config folder is assumed to be `~/.config/fritchii` (its data folder is `~/.local/share/fritchii`); if ES settings don't reach Fritchii, that path is the thing to check.
 - Games start through this add-on's own launcher rather than Batocera's, so Batocera's *Hotkey + Start* exit may not work. Set an exit hotkey in the emulator window.
 - The Switch 2 logo goes into theme folders named `logos` or `logo` (and variants like `logos-white`). Themes that keep logos elsewhere, or only accept `.svg` logos, won't show it.
 
