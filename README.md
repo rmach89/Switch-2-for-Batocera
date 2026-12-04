@@ -65,7 +65,36 @@ Builds are downloaded from those official release pages by the installer, never 
 - A Vulkan GPU (8 GB+ VRAM recommended) and 16 GB of RAM recommended.
 - Your own game dumps, keys and firmware.
 
-## Install
+## Quick install (one command)
+
+This repo is private, so the download needs a **read-only GitHub token**. Create one once:
+
+1. GitHub > **Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token**.
+2. **Repository access:** *Only select repositories* > `Switch-2-for-Batocera`.
+3. **Permissions:** *Repository permissions > Contents* > **Read-only**. Nothing else.
+4. Pick an expiration, generate, and copy the token (it starts with `github_pat_`).
+
+Then on Batocera (terminal or SSH):
+
+```bash
+read -rs GH_TOKEN && export GH_TOKEN
+curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+  https://api.github.com/repos/rmach89/Switch-2-for-Batocera/contents/install.sh | bash
+```
+
+`read -rs` waits for you to paste the token (nothing is shown) and keeps it out of your shell history. The installer downloads the package, keeps a copy in `/userdata/Switch-2-for-Batocera`, and opens the setup menu. The token is only used for those downloads and is never saved.
+
+To install without menus, add options after `bash -s --`:
+
+```bash
+... | bash -s -- --only pgo,lichii_pgo   # just Eglantine PGO and Lichii PGO
+... | bash -s -- --all                   # all eight builds
+... | bash -s -- --download-only         # fetch the package, install later
+```
+
+Run the same command again any time to update the add-on itself. The setup menu stays available at `bash /userdata/Switch-2-for-Batocera/Install-Eglantine-GUI.sh`.
+
+## Install from a zip
 
 1. On this page, click **Code > Download ZIP** and copy the zip to Batocera (for example into `/userdata`).
 2. Extract it. You get a folder named `Switch-2-for-Batocera-main`. Keep it as its **own folder**; don't move its contents straight into `/userdata` (the installer stops if you do).
@@ -147,6 +176,7 @@ It asks before deleting the downloaded emulators and your Switch 2 options. It n
 ## Files
 
 ```
+install.sh                                  one-command installer (curl)
 Install-Eglantine-GUI.sh                    setup menu
 Install-Eglantine-Batocera-Compatibility.sh installer
 system/add-ons/Switch2/                   launcher, updater, settings helper, checker,
