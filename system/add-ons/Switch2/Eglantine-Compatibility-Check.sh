@@ -79,7 +79,10 @@ n=0; for l in "$APPS_SYS"/switch2-*.desktop; do [[ -L "$l" && -e "$l" ]] && n=$(
 st="$(USERDATA="$USERDATA" APPS_SYS="$APPS_SYS" LOGO_DEST="$LOGO_DEST" THEME_ROOTS="${THEME_ROOTS:-}" bash "$SERVICE" status 2>/dev/null)"
 case "$st" in
   *"theme logo links: 0"*|"") warn "Switch 2 logo not linked into any theme (cosmetic; the service links it at boot)" ;;
-  *) ok "Switch 2 logo in themes: ${st#*theme logo links: }" ;;
+  *) lg="$(sed -n 's/.*theme logo links: \([0-9]*\).*/\1/p' <<<"$st")"
+     bg="$(sed -n 's/.*theme background links: \([0-9]*\).*/\1/p' <<<"$st")"
+     th="$(sed -n 's/.*(\(.*\))$/\1/p' <<<"$st")"
+     ok "Switch 2 logo in ${lg:-0} theme folder(s), background in ${bg:-0}${th:+ ($th)}" ;;
 esac
 for f in eglantine lichii update uninstall; do
   [[ -f "$USERDATA/system/.local/share/applications/switch2-$f.desktop" ]] \

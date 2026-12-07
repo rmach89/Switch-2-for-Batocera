@@ -25,7 +25,7 @@
 
 ## What you get
 
-**A Nintendo Switch 2 system in EmulationStation**, with the logo linked into every installed theme.
+**A Nintendo Switch 2 system in EmulationStation**, with its logo and background linked into every installed theme.
 
 ![EmulationStation system screen](docs/images/es-system.png)
 
@@ -114,7 +114,7 @@ bash Install-Eglantine-Batocera-Compatibility.sh [--no-download] [--only pgo,lic
 
 ### Boot service
 
-Batocera rebuilds `/usr/share` at every boot. A small service, `/userdata/system/services/switch2`, symlinks the F1 shortcuts and the Switch 2 logo back into place at startup. It only creates links to files in `/userdata`, never copies into the system and never uses `batocera-save-overlay`. If the shortcuts or logo are missing after a reboot, turn on **switch2** in *Main menu > System settings > Services*.
+Batocera rebuilds `/usr/share` at every boot. A small service, `/userdata/system/services/switch2`, symlinks the F1 shortcuts and the Switch 2 logo and background back into place at startup. Where a theme ships its own Switch 2 logo or background (Carbon does), the add-on's is used instead: built-in themes get theirs back from the system at the next boot after uninstalling, and in themes under `/userdata/themes` the original is kept as `*.switch2-orig` and restored on uninstall. It only creates links to files in `/userdata`, never copies into the system and never uses `batocera-save-overlay`. If the shortcuts or logo are missing after a reboot, turn on **switch2** in *Main menu > System settings > Services*.
 
 ## Games
 
@@ -177,7 +177,7 @@ It asks before deleting the downloaded emulators and your Switch 2 options. It n
 - Tested in a simulated Batocera layout, not yet on real hardware.
 - Fritchii's config folder is assumed to be `~/.config/fritchii` (its data folder is `~/.local/share/fritchii`); if ES settings don't reach Fritchii, that path is the thing to check.
 - Games start through this add-on's own launcher rather than Batocera's, so Batocera's *Hotkey + Start* exit may not work. Set an exit hotkey in the emulator window.
-- The Switch 2 logo goes into theme folders named `logos` or `logo` (and variants like `logos-white`). Themes that keep logos elsewhere, or only accept `.svg` logos, won't show it.
+- The Switch 2 logo goes into theme folders named `logos` or `logo` (and variants like `logos-white`), and the background into folders named `background` or `backgrounds`. Themes that keep them elsewhere, or only accept `.svg` logos, won't show them.
 
 ## Files
 

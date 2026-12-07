@@ -91,15 +91,18 @@ TROUBLESHOOTING
   /userdata/system/logs/switch2-launch.log
 - After an emulator update, clear the game's shader cache if you see glitches.
 
-THEME LOGO
-At every boot the "switch2" service links assets/switch2.png into every
-installed theme: Batocera's own themes and any in /userdata/themes. In each
-theme it goes into every folder named "logos" or "logo" (including variants
-such as "logos-white"). Themes that already have their own Switch 2 logo are
-left alone. These are symlinks, not copies, and no overlay
-is used. A theme that looks only for .svg logos may not show the PNG.
+THEME LOGO AND BACKGROUND
+At every boot the "switch2" service links assets/switch2.png (logo) and
+assets/switch2-background.jpg (background) into every installed theme:
+Batocera's own themes and any in /userdata/themes. Logos go into folders
+named "logos" or "logo" (including variants such as "logos-white"),
+backgrounds into folders named "background" or "backgrounds". These are
+symlinks, not copies, and no overlay is used.
+If a theme has its own Switch 2 logo or background (Carbon does), the
+add-on's is shown instead. Built-in themes get theirs back from the system
+at the next boot after uninstalling; in /userdata/themes the original is
+kept as <name>.switch2-orig and restored on uninstall.
 New theme installed? Restart, or run: bash /userdata/system/services/switch2 start
-The logo is cosmetic; the system works without it.
 
 TESTING NOTE
 These scripts were tested in a simulated Batocera folder layout, not on real
