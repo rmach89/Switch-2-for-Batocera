@@ -67,32 +67,42 @@ Builds are downloaded from those official release pages by the installer, never 
 
 ## Quick install (one command)
 
-This repo is private, so the download needs a **read-only GitHub token**. Create one once:
-
-1. GitHub > **Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token**.
-2. **Repository access:** *Only select repositories* > `Switch-2-for-Batocera`.
-3. **Permissions:** *Repository permissions > Contents* > **Read-only**. Nothing else.
-4. Pick an expiration, generate, and copy the token (it starts with `github_pat_`).
-
-Then on Batocera (terminal or SSH):
+On Batocera (terminal or SSH), run:
 
 ```bash
-read -rs GH_TOKEN && export GH_TOKEN
-curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
-  https://api.github.com/repos/rmach89/Switch-2-for-Batocera/contents/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/rmach89/Switch-2-for-Batocera/main/install.sh | bash
 ```
 
-`read -rs` waits for you to paste the token (nothing is shown) and keeps it out of your shell history. The installer downloads the package, keeps a copy in `/userdata/Switch-2-for-Batocera`, and opens the setup menu. The token is only used for those downloads and is never saved.
+The installer downloads the package, keeps a copy in `/userdata/Switch-2-for-Batocera`, and opens the setup menu. Choose **Install / repair**, then open **F1 > Applications > Eglantine** (or Lichii) to install your keys and firmware and map your controller.
 
 To install without menus, add options after `bash -s --`:
 
 ```bash
-... | bash -s -- --only pgo,lichii_pgo   # just Eglantine PGO and Lichii PGO
-... | bash -s -- --all                   # all eight builds
-... | bash -s -- --download-only         # fetch the package, install later
+curl -fsSL https://raw.githubusercontent.com/rmach89/Switch-2-for-Batocera/main/install.sh | bash -s -- --only pgo,lichii_pgo   # Eglantine PGO and Lichii PGO
+curl -fsSL https://raw.githubusercontent.com/rmach89/Switch-2-for-Batocera/main/install.sh | bash -s -- --all                   # all eight builds
+curl -fsSL https://raw.githubusercontent.com/rmach89/Switch-2-for-Batocera/main/install.sh | bash -s -- --download-only         # fetch now, install later
 ```
 
 After that, use **F1 > Applications > Switch 2 Update** to keep the add-on and emulators current (running the same command again also works). The setup menu stays available at `bash /userdata/Switch-2-for-Batocera/Install-Eglantine-GUI.sh`.
+
+<details>
+<summary>If this repo is private</summary>
+
+A private repo needs a **read-only GitHub token** for the download:
+
+1. GitHub > **Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token**.
+2. **Repository access:** *Only select repositories* > `Switch-2-for-Batocera`.
+3. **Permissions:** *Repository permissions > Contents* > **Read-only**. Nothing else.
+
+Then run this, replacing `NEW_TOKEN` (the leading space keeps it out of most shells' history):
+
+```bash
+ T=NEW_TOKEN; curl -fsSL -H "Authorization: Bearer $T" -H "Accept: application/vnd.github.raw" https://api.github.com/repos/rmach89/Switch-2-for-Batocera/contents/install.sh | GH_TOKEN=$T bash
+```
+
+The token is only used for the downloads and is never saved by the installer. Never post a token in an issue, chat or screenshot; if one is exposed, delete it on GitHub and make a new one.
+
+</details>
 
 ## Install from a zip
 
@@ -136,7 +146,7 @@ Options left on default use whatever is set in the emulator's own window. Eglant
 
 **F1 > Applications > Switch 2 Update** updates everything in one go: first the add-on itself from this repo, then every emulator build you have installed. It shows a summary when it's done and keeps a log at `/userdata/system/add-ons/Switch2/update.log`.
 
-- Because this repo is private, updating the add-on needs your read-only GitHub token. It asks for it, and can remember it on that Batocera (stored readable only by root in the add-on folder, deleted on uninstall). Leave it empty to update only the emulators.
+- No token is needed while this repo is public. If it's private, Switch 2 Update asks for your read-only GitHub token and can remember it on that Batocera (stored readable only by root in the add-on folder, deleted on uninstall). Leave it empty to update only the emulators.
 - If a remembered token stops working (expired or deleted), it offers to forget it so you're asked for a new one.
 - The same thing is in the setup menu as **Update everything**. Add-on updates need an install done with the curl command; a zip install can still update its emulators.
 
@@ -182,7 +192,7 @@ It asks before deleting the downloaded emulators and your Switch 2 options. It n
 ## Files
 
 ```
-install.sh                                  one-command installer (curl)
+install.sh                                  one-command installer (curl ... | bash)
 Install-Eglantine-GUI.sh                    setup menu
 Install-Eglantine-Batocera-Compatibility.sh installer
 system/add-ons/Switch2/                   launcher, updater, settings helper, checker,

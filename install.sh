@@ -1,7 +1,9 @@
 #!/bin/bash
 # Switch 2 for Batocera - one-line installer.
 #
-# Private repo (needs a read-only GitHub token, see README):
+#   curl -fsSL https://raw.githubusercontent.com/rmach89/Switch-2-for-Batocera/main/install.sh | bash
+#
+# If the repo is private (needs a read-only GitHub token, see README):
 #   read -rs GH_TOKEN && export GH_TOKEN
 #   curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
 #     https://api.github.com/repos/rmach89/Switch-2-for-Batocera/contents/install.sh | bash
@@ -45,7 +47,7 @@ while (( $# )); do
         --download-only) MODE=none ;;
         --update)       MODE=update ;;
         --check)        MODE=check ;;
-        -h|--help)      sed -n '2,19p' "$0" 2>/dev/null || true; exit 0 ;;
+        -h|--help)      sed -n '2,22p' "$0" 2>/dev/null || true; exit 0 ;;
         *) fail "Unknown option: $1" ;;
     esac
     shift

@@ -3,10 +3,11 @@
 # emulator build that is installed. Run from F1 > Applications > Switch 2
 # Update, the setup menu, or:  bash /userdata/system/add-ons/Switch2/Update-Switch2.sh
 #
-# The GitHub repo is private, so updating the add-on needs a read-only token.
-# You are asked for it, and can choose to remember it on this machine
-# (stored in the add-on folder, readable only by Batocera's root user,
-# deleted on uninstall). Emulator updates need no token.
+# While the GitHub repo is public, no token is needed. If it is private,
+# updating the add-on needs a read-only token: you are asked for it, and can
+# choose to remember it on this machine (stored in the add-on folder,
+# readable only by Batocera's root user, deleted on uninstall). Emulator
+# updates never need a token.
 set -u
 
 main() {
@@ -47,16 +48,24 @@ main() {
     if [[ ! -f "$INSTALL_SH" ]]; then
         summary+="Add-on: can't update from here (it was installed from a zip).\nInstall once with the curl command from the README to enable this.\n\n"
     else
-        local TOKEN="" remembered=0 new_token=0
+        local TOKEN="" remembered=0 new_token=0 no_token_ok=0
         if [[ -s "$TOKEN_FILE" ]]; then
             TOKEN="$(tr -d '[:space:]' < "$TOKEN_FILE")"; remembered=1
         else
-            TOKEN="$(ask_token "The add-on's GitHub repo is private.\n\nPaste your read-only GitHub token (starts with github_pat_), or leave it empty to update only the emulators.")"
-            TOKEN="$(printf '%s' "$TOKEN" | tr -d '[:space:]')"
-            [[ -n "$TOKEN" ]] && new_token=1
+            # A public repo needs no token: try without one first, and only
+            # ask if GitHub refuses (the repo is private).
+            local probe
+            probe="$(GH_TOKEN="" GITHUB_TOKEN="" bash "$INSTALL_SH" --check 2>&1)"
+            if printf '%s' "$probe" | grep -q 'refused'; then
+                TOKEN="$(ask_token "The add-on's GitHub repo is private.\n\nPaste your read-only GitHub token (starts with github_pat_), or leave it empty to update only the emulators.")"
+                TOKEN="$(printf '%s' "$TOKEN" | tr -d '[:space:]')"
+                [[ -n "$TOKEN" ]] && new_token=1
+            else
+                no_token_ok=1
+            fi
         fi
 
-        if [[ -z "$TOKEN" ]]; then
+        if [[ -z "$TOKEN" ]] && (( ! no_token_ok )); then
             summary+="Add-on: skipped (no token).\n\n"
         else
             echo "[Switch2 Update] Checking for a newer add-on version..."
