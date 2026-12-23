@@ -106,5 +106,7 @@ fi
 LOG_DIR="${SWITCH2_LOG_DIR:-/userdata/system/logs}"
 mkdir -p "$LOG_DIR" 2>/dev/null
 # Detach so closing the menu/terminal does not close the emulator.
-setsid "$APP" </dev/null >"$LOG_DIR/switch2-desktop.log" 2>&1 &
+# saves live in /userdata/saves/switch2, also when playing from the emulator window
+python3 "$DEST/switch2.py" link-saves "${FILES[$PICK]}" >"$LOG_DIR/switch2-desktop.log" 2>&1 || true
+setsid "$APP" </dev/null >>"$LOG_DIR/switch2-desktop.log" 2>&1 &
 exit 0

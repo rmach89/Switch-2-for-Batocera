@@ -49,6 +49,12 @@ elif command -v emulatorlauncher >/dev/null 2>&1; then ok "Batocera's launcher: 
 else warn "Batocera's launcher not found: games start directly, with the add-on's own exit hotkey and options"; fi
 grep -q 'switch2-launch.py' "$USERDATA/system/configs/emulationstation/es_systems_switch2.cfg" 2>/dev/null \
   || warn "es_systems_switch2.cfg is from an older version (re-run Install / repair, then restart EmulationStation)"
+for fam in eden fritchii; do
+  l="$USERDATA/system/.local/share/$fam/nand/user/save"
+  if [[ -L "$l" && "$(readlink -f "$l")" == "$(readlink -f "$USERDATA/saves/switch2/$fam" 2>/dev/null)" ]]; then ok "Saves ($fam): $USERDATA/saves/switch2/$fam"
+  elif [[ -L "$l" ]]; then ok "Saves ($fam): your own link to $(readlink "$l")"
+  elif [[ -d "$l" ]]; then warn "Saves ($fam) are still in the emulator's folder (moved to /userdata/saves/switch2 at the next game start)"; fi
+done
 n="$(ls -d "$ADDON"/mix/*/template.xml 2>/dev/null | wc -l)"
 (( n > 0 )) && ok "Combined picture templates: $n" || warn "No combined picture templates in $ADDON/mix"
 

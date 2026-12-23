@@ -231,6 +231,12 @@ If Batocera's launcher is missing or doesn't get to the game, the game starts di
 those options applied by the add-on itself. `BATOCERA_LAUNCHER=no` in `/userdata/system/add-ons/Switch2/switch2.conf`
 always starts games directly.
 
+**Saves** are kept in `/userdata/saves/switch2`, with Batocera's other saves: `eden/` for Eglantine, Lichii, Orchid
+and PokeDinner (they share one save folder) and `fritchii/` for Fritchii. The emulators' own save folders become links
+there, so games and the emulator windows find them as before. Saves already in an emulator are moved over the first
+time; where both places had the same save, the one in `/userdata/saves` stays and the emulator's copy is kept beside
+it in a `-kept-` folder. A save folder you linked elsewhere yourself is left as it is.
+
 **Kid mode.** Getting artwork also marks each game for EmulationStation's Kid mode from its own age rating
 (10 or younger), unless you've set it yourself.
 

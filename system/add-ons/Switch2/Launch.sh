@@ -170,6 +170,14 @@ else
     warn "Python 3 or settings helper missing; ES per-game settings not applied."
 fi
 
+# ------------------------------------------------------------------ saves --
+# The emulator's save folder is a link to /userdata/saves/switch2 (eden, or
+# fritchii for Fritchii), so saves stay with Batocera's other saves.
+if [[ -n "$PYTHON" ]]; then
+    "$PYTHON" "$ADDON_DIR/switch2.py" link-saves "$BUILD" | sed 's/^/[Switch2] /' \
+        || warn "Could not link the saves folder; saves stay in the emulator's own folder."
+fi
+
 # ------------------------------------------------------------ controllers --
 # The controllers set up in Batocera, written into the emulator's config,
 # unless the game or system is set to keep the emulator's own (CONTROLLERS).

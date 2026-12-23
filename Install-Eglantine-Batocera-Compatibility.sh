@@ -97,6 +97,8 @@ for app in "$DEST"/*.AppImage; do [[ -f "$app" ]] && chmod +x "$app"; done
 rm -f "$DEST/last-auto-update-check"
 # Switch 2 Settings was renamed Switch 2 Manager.
 rm -f "$DEST/switch2-settings" "$DEST/assets/icon-settings.png"
+# Saves go to /userdata/saves/switch2 (existing ones are moved there).
+USERDATA="$USERDATA" python3 "$DEST/switch2.py" link-saves 2>&1 | sed 's/^/[install] /' || true
 
 mkdir -p "$ES_DEST" "$ROM_DIR" || fail "Cannot create ES config or ROM folder."
 cp -f "$ES_SRC/es_systems_switch2.cfg" "$ES_SRC/es_features_switch2.cfg" "$ES_DEST/" \

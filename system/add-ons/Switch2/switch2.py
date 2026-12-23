@@ -4,7 +4,8 @@
 # The artwork part is ported from PS5 on Batocera (github.com/rmach89/ps5bato).
 """switch2.py scrape [game ...]     get artwork and details (all games without artwork when none are named)
 switch2.py games                  list the Switch 2 games and their title IDs
-switch2.py unscraped              how many games have no artwork yet"""
+switch2.py unscraped              how many games have no artwork yet
+switch2.py link-saves [build ...]  keep the emulators' saves in /userdata/saves/switch2"""
 
 from __future__ import annotations
 
@@ -19,6 +20,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -539,6 +541,76 @@ def remake_mixes(name):
     return count
 
 
+# --------------------------------------------------------------------- saves
+
+SAVES = USERDATA / "saves/switch2"
+
+
+def save_family(build):
+    """Fritchii keeps its own data; Eglantine, Lichii, Orchid and PokeDinner share Eden's."""
+    return "fritchii" if "fritchii" in (build or "") else "eden"
+
+
+def emulator_save_dir(family):
+    """The emulator's own save folder: nand/user/save in its data folder, or in the NAND folder set in its
+    window (qt-config.ini, Data Storage)."""
+    data = USERDATA / "system/.local/share" / family
+    config = USERDATA / "system/.config" / family / "qt-config.ini"
+    nand = data / "nand"
+    with contextlib.suppress(OSError):
+        section = ""
+        for line in config.read_text(encoding="utf-8", errors="replace").splitlines():
+            line = line.strip()
+            if line.startswith("["):
+                section = line
+            elif section == "[Data%20Storage]" and line.startswith("nand_directory="):
+                value = line.split("=", 1)[1].strip().strip('"')
+                if value.startswith("/"):
+                    nand = Path(value.rstrip("/"))
+    return nand / "user/save"
+
+
+def merge_into(source, target, kept):
+    """Moves everything in source into target. Where target already has a file of the same name, target's stays
+    and source's goes to kept, so nothing is lost."""
+    target.mkdir(parents=True, exist_ok=True)
+    for item in sorted(source.iterdir()):
+        destination = target / item.name
+        if not destination.exists() and not destination.is_symlink():
+            shutil.move(str(item), str(destination))
+        elif item.is_dir() and not item.is_symlink() and destination.is_dir():
+            merge_into(item, destination, kept / item.name)
+        else:
+            kept.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(item), str(kept / item.name))
+    source.rmdir()
+
+
+def link_saves(build=""):
+    """Keeps the emulator's saves in /userdata/saves/switch2/<eden|fritchii>: its own save folder becomes a link
+    there, and saves already in it are moved over first. Returns what was done, for the log."""
+    family = save_family(build)
+    own, target = emulator_save_dir(family), SAVES / family
+    target.mkdir(parents=True, exist_ok=True)
+    if own.is_symlink():
+        if own.resolve() == target.resolve():
+            return f"saves: {target}"
+        # a link the person made themselves (another drive, say) stays as it is
+        return f"saves: kept the emulator's own link {own} -> {os.readlink(own)}"
+    if own.is_dir():
+        # beside the save folder, not in it, so the emulator never sees them
+        kept = SAVES / f"{family}-kept-{time.strftime('%Y%m%d-%H%M%S')}"
+        was_there = kept.exists()
+        merge_into(own, target, kept)
+        note = f"saves: moved to {target}" + (f" (where both had the same save, the emulator's copy is kept in {kept})"
+                                               if kept.exists() and not was_there else "")
+    else:
+        note = f"saves: {target}"
+    own.parent.mkdir(parents=True, exist_ok=True)
+    os.symlink(target, own)
+    return note
+
+
 # ---------------------------------------------------------------------- logs
 
 def hide_private(text):
@@ -624,6 +696,14 @@ def send_log(summary, what, report):
 
 def main(arguments):
     command = arguments[0] if arguments else ""
+    if command == "link-saves":
+        for build in arguments[1:] or ("standard", "fritchii"):
+            try:
+                print(link_saves(build))
+            except OSError as error:
+                print(f"saves: could not link ({error})", file=sys.stderr)
+                return 1
+        return 0
     if command == "games":
         for path in all_games():
             title, title_id = game_details(path)

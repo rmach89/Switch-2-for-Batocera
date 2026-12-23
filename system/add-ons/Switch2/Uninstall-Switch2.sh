@@ -6,6 +6,7 @@
 # Asked first:    downloaded emulator builds (several hundred MB),
 #                 your Switch 2 options saved in batocera.conf.
 # Never touched:  your games (/userdata/roms/switch2), keys, firmware, saves
+#                 (/userdata/saves/switch2; the emulators keep links to it)
 #                 and emulator settings (~/.local/share/eden, ~/.config/eden).
 #
 # Options: --yes (no questions; removes emulators, keeps batocera.conf options)
