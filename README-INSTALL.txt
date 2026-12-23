@@ -1,5 +1,5 @@
-Nintendo Switch 2 emulation for Batocera — Eglantine + Lichii
-==============================================================
+Nintendo Switch 2 for Batocera: Eglantine + Lichii
+==================================================
 
 Adds a "Nintendo Switch 2" system to EmulationStation with eight emulator
 builds you can pick per game: Eglantine Standard, Eglantine PGO, Eglantine
@@ -22,20 +22,25 @@ INSTALL
 2. From the Batocera terminal (or F1 file manager > Applications > xterm):
      bash /userdata/Switch-2-for-Batocera-main/Install-Eglantine-GUI.sh
 3. Choose "Install / repair". Downloads show live progress.
-4. Choose "Open emulator window" to install your keys and firmware and to map
-   your controller. Set an "exit game" hotkey there too, because this system
-   is launched with its own script rather than Batocera's emulator launcher,
-   so Batocera's HOTKEY+START exit is not guaranteed to work.
+4. Choose "Open emulator window" to install your keys and firmware.
+   Controllers need no setup: the ones configured in Batocera are used.
 5. Restart EmulationStation (Main menu > Quit > Restart EmulationStation).
 
-After installing, the F1 file manager has three shortcuts under Applications:
+Games start through Batocera's own emulator launcher, so HOTKEY+START exits
+a game, controllers are set up automatically, and Batocera's power, TDP, CPU
+and video mode options apply. If a game doesn't start, EmulationStation
+shows why.
+
+After installing, the F1 file manager has four shortcuts under Applications:
   Eglantine           asks Standard / PGO / PokeDinner / Orchid / Orchid PGO
   Lichii              asks Standard / PGO / Fritchii
+  Switch 2 Manager    artwork, updates, computer check, logs, settings
   Switch 2 Uninstall  removes the add-on
 Only builds you have downloaded are offered; with one installed it opens
 straight away. Icons: Eglantine = flower, Lichii = litchi fruit,
-Uninstall = Switch 2 icon (assets/icon-*.png). Use the Eglantine and Lichii
-shortcuts to install keys and firmware and to map controllers.
+Manager = Switch 2 icon with a gear, Uninstall = Switch 2 icon
+(assets/icon-*.png). Use the Eglantine and Lichii shortcuts to install keys
+and firmware.
 Batocera rebuilds /usr/share at every boot, so a small service named
 "switch2" (/userdata/system/services/switch2) symlinks the shortcuts and the
 Switch 2 logo (into every installed theme) back into place at startup. It only creates links to files in
@@ -49,7 +54,8 @@ UNINSTALL
 F1 > Applications > Switch 2 Uninstall, or the setup menu's "Uninstall", or:
   bash /userdata/system/add-ons/Switch2/Uninstall-Switch2.sh
 It asks whether to delete the downloaded emulators and your Switch 2 options.
-It never deletes your games, keys, firmware, saves or emulator settings.
+It never deletes your games, keys, firmware, saves (/userdata/saves/switch2),
+artwork or emulator settings.
 
 Non-interactive install:
   bash Install-Eglantine-Batocera-Compatibility.sh [--no-download] [--only pgo,lichii_pgo]
@@ -67,14 +73,35 @@ CHOOSING A BUILD AND SETTINGS
   options > EMULATOR (Eglantine or Lichii, and the build), plus graphics,
   CPU, controller and Batocera power/video options.
 - For all games: Main menu > Game settings > Per-system advanced
-  configuration > Nintendo Switch 2, or the setup menu's
-  "Choose default emulator build".
+  configuration > Nintendo Switch 2 > EMULATOR, or Switch 2 Manager >
+  Settings > Default emulator (the same setting).
+- CONTROLS > CONTROLLERS: "Automatic" uses the controllers set up in
+  Batocera; "Keep the emulator's own" uses a mapping made in the emulator's
+  window (needed for motion controls).
 Options you leave on default use whatever is set in the emulator's own window.
 Eglantine, Lichii and Orchid share the same config folder, so settings carry
 over between them. Fritchii keeps its own.
 
+SAVES
+Saves are kept in /userdata/saves/switch2: eden/ for Eglantine, Lichii,
+Orchid and PokeDinner (they share one save folder), fritchii/ for Fritchii.
+The emulators' own save folders are links there. Saves already in an
+emulator are moved over the first time; nothing is deleted.
+
+ARTWORK
+Batocera's scraper has no Switch 2 system, so use Switch 2 Manager > Get
+artwork and details for my games. It asks the add-on's own artwork
+collection first (no login), then ScreenScraper, LaunchBox, IGDB and other
+sites (logins in Switch 2 Manager > Settings > Artwork sites and logins).
+The game's picture can be a combined picture from a template (Nintendo
+Switch 2, or Nintendo Switch 2 Zelda 40th Anniversary); add your own
+templates in /userdata/system/add-ons/Switch2/mix/.
+
 UPDATING
-Setup menu > "Update emulators", or:
+Switch 2 Manager > Update everything updates the add-on and every installed
+emulator, right in the window. (Add-on updates need an install done with
+the curl command from the README.) To update only the emulators: setup
+menu > "Update emulators", or:
   python3 /userdata/system/add-ons/Switch2/Switch2-Updater.py --check
   python3 /userdata/system/add-ons/Switch2/Switch2-Updater.py --update
 Each build updates on its own; one failing does not block the others.
@@ -86,10 +113,13 @@ Settings live in /userdata/system/add-ons/Switch2/updater.conf:
 The old Eglantine-Updater.py and Lichii-Updater.py commands still work.
 
 TROUBLESHOOTING
-- Setup menu > "Run verification" checks glibc, GPU/Vulkan, RAM, builds,
-  keys, firmware and your game folders.
-- Setup menu > "View last game launch log", or read
+- Switch 2 Manager > Check this computer (or setup menu > "Run
+  verification") checks glibc, GPU/Vulkan, RAM, Batocera's launcher, builds,
+  keys, firmware, saves and your game folders.
+- Switch 2 Manager > Show the last game log, or read
   /userdata/system/logs/switch2-launch.log
+- Problems with the add-on itself: Switch 2 Manager > Send a log to the
+  developer. Problems inside a game go to the emulator's own GitHub page.
 - After an emulator update, clear the game's shader cache if you see glitches.
 
 THEME LOGO AND BACKGROUND

@@ -6,14 +6,17 @@
 
 <p align="center">
   Adds a <b>Nintendo Switch 2</b> system to Batocera's EmulationStation, running the
-  <b>Eglantine</b> and <b>Lichii</b> emulators (plus the <b>Orchid</b> and <b>Fritchii</b> forks),
-  with an installer, updater, per-game settings and F1 menu shortcuts.
+  <b>Eglantine</b> and <b>Lichii</b> emulators (plus the <b>PokeDinner</b>, <b>Orchid</b> and <b>Fritchii</b> forks),
+  started through Batocera's own launcher, with per-game settings, automatic controllers, saves in
+  <code>/userdata/saves</code>, its own artwork scraper, and <b>Switch 2 Manager</b> for updates and settings.
 </p>
 
 <p align="center">
   <img src="system/add-ons/Switch2/assets/icon-eglantine.png" alt="Eglantine" width="64">
   &nbsp;&nbsp;&nbsp;
   <img src="system/add-ons/Switch2/assets/icon-lichii.png" alt="Lichii" width="64">
+  &nbsp;&nbsp;&nbsp;
+  <img src="system/add-ons/Switch2/assets/icon-manager.png" alt="Switch 2 Manager" width="64">
 </p>
 
 > [!IMPORTANT]
@@ -25,17 +28,25 @@
 
 ## What you get
 
-**A Nintendo Switch 2 system in EmulationStation**, with its logo and background linked into every installed theme.
+**A Nintendo Switch 2 system in EmulationStation**, with its logo and background linked into every installed theme,
+and artwork for your games from the add-on's own scraper.
 
 ![EmulationStation system screen](docs/images/es-system.png)
 
-**Per-game options**: pick the emulator and build, resolution, graphics API, console mode, controllers and Batocera's power and video options for each game, or for all of them. Games start through Batocera's own launcher, so **Hotkey + Start** exits and your controllers are set up automatically.
+**Integrated like Batocera's own systems**: games start through Batocera's launcher, so **Hotkey + Start** exits,
+your controllers are set up automatically, and saves go to `/userdata/saves/switch2`. Pick the emulator and build,
+resolution, graphics API, console mode, controllers and Batocera's power and video options for each game, or for all
+of them.
 
 ![Advanced game options](docs/images/es-options.png)
 
 **F1 menu shortcuts** for Eglantine, Lichii, Switch 2 Manager and Switch 2 Uninstall.
 
 ![F1 Applications menu](docs/images/f1.png)
+
+**Switch 2 Manager**: artwork, updates, a computer check, logs and settings in one window that works with a controller.
+
+![Switch 2 Manager](docs/images/manager.png)
 
 Clicking Eglantine or Lichii asks which build to open: Eglantine offers Standard, PGO, PokeDinner, Orchid and Orchid PGO; Lichii offers Standard, PGO and Fritchii. Only the builds you've downloaded are listed, and if just one is installed it opens straight away.
 
@@ -45,8 +56,8 @@ Clicking Eglantine or Lichii asks which build to open: Eglantine offers Standard
 
 | Build | Source | Saved as |
 |---|---|---|
-| Eglantine Standard | [Djihads80/Eglantine](https://github.com/Djihads80/Eglantine/releases) | `eglantine_standard.AppImage` |
-| Eglantine PGO | [Djihads80/Eglantine](https://github.com/Djihads80/Eglantine/releases) | `eglantine_pgo.AppImage` |
+| Eglantine Standard | [Eglantine-Community/Eglantine](https://github.com/Eglantine-Community/Eglantine/releases) (formerly Djihads80/Eglantine) | `eglantine_standard.AppImage` |
+| Eglantine PGO | [Eglantine-Community/Eglantine](https://github.com/Eglantine-Community/Eglantine/releases) | `eglantine_pgo.AppImage` |
 | Eglantine PokeDinner | Franseven's PokeDinner fork on git.eden-emu.dev | `eglantine_pokedinner.AppImage` |
 | Lichii Standard | [zortos293/Lichii](https://github.com/zortos293/Lichii/releases) | `lichii_standard.AppImage` |
 | Lichii PGO | [zortos293/Lichii](https://github.com/zortos293/Lichii/releases) | `lichii_pgo.AppImage` |
@@ -54,10 +65,10 @@ Clicking Eglantine or Lichii asks which build to open: Eglantine offers Standard
 | Orchid PGO | [MythosOfs/Orchid](https://github.com/MythosOfs/Orchid) | `orchid_pgo.AppImage` |
 | Fritchii | [Frizti/Fritchii](https://github.com/Frizti/Fritchii/releases) (Lichii fork) | `fritchii.AppImage` |
 
-Builds are downloaded from those official release pages by the installer, never bundled here. PGO builds are usually the fastest. On ARM (aarch64) Batocera, the ARM versions of Eglantine and Lichii are used; PokeDinner, Orchid and Fritchii have no ARM builds and are skipped there.
+Builds are downloaded from those official release pages by the installer, never bundled here. PGO builds are usually the fastest. Updates always take each project's newest release that has a Linux build, which for Eglantine means its daily builds rather than its first stable release (v0.1.0). On ARM (aarch64) Batocera, the ARM versions of Eglantine and Lichii are used; PokeDinner, Orchid and Fritchii have no ARM builds and are skipped there.
 
 > [!NOTE]
-> Eglantine, PokeDinner, Lichii and Orchid share Eden's folders, so keys, firmware, saves and settings carry over between them. **Fritchii keeps its own** (`~/.local/share/fritchii`): install your keys and firmware in Fritchii as well (F1 > Lichii > Fritchii). Fritchii's AppImage can also update itself.
+> Eglantine, PokeDinner, Lichii and Orchid share Eden's folders, so keys, firmware, saves and settings carry over between them (their saves are in `/userdata/saves/switch2/eden`). **Fritchii keeps its own** (`~/.local/share/fritchii`, saves in `/userdata/saves/switch2/fritchii`): install your keys and firmware in Fritchii as well (F1 > Lichii > Fritchii). Fritchii's AppImage can also update itself.
 
 ## Requirements
 
@@ -73,7 +84,13 @@ On Batocera (terminal or SSH), run:
 curl -fsSL https://raw.githubusercontent.com/rmach89/Switch-2-for-Batocera/main/install.sh | bash
 ```
 
-The installer downloads the package, keeps a copy in `/userdata/Switch-2-for-Batocera`, and opens the setup menu. Choose **Install / repair**, then open **F1 > Applications > Eglantine** (or Lichii) to install your keys and firmware and map your controller.
+The installer downloads the package, keeps a copy in `/userdata/Switch-2-for-Batocera`, and opens the setup menu. Choose **Install / repair**, then:
+
+1. Open **F1 > Applications > Eglantine** (or Lichii) once to install your keys and firmware.
+2. Restart EmulationStation (*Main menu > Quit > Restart EmulationStation*) so the Nintendo Switch 2 system and its options appear.
+3. Put your games in `/userdata/roms/switch2/`, then use **Switch 2 Manager > Get artwork and details for my games**.
+
+Controllers need no setup: the ones configured in Batocera are used.
 
 To install without menus, add options after `bash -s --`:
 
@@ -113,7 +130,7 @@ The token is only used for the downloads and is never saved by the installer. Ne
    bash /userdata/Switch-2-for-Batocera-main/Install-Eglantine-GUI.sh
    ```
 4. Choose **Install / repair**. You can download all eight builds, or just Eglantine PGO and Lichii PGO.
-5. Open **F1 > Applications > Eglantine** (or Lichii) to install your keys and firmware and map your controller. Set an exit-game hotkey there too.
+5. Open **F1 > Applications > Eglantine** (or Lichii) once to install your keys and firmware.
 6. Restart EmulationStation.
 
 Non-interactive install:
@@ -274,17 +291,19 @@ auto_update=0         # 1 = check the launched build once a day at game start
 bash /userdata/system/add-ons/Switch2/Uninstall-Switch2.sh
 ```
 
-It asks before deleting the downloaded emulators and your Switch 2 options. It never touches your games, keys, firmware, saves or emulator settings.
+It asks before deleting the downloaded emulators and your Switch 2 options. It never touches your games, keys, firmware, saves (`/userdata/saves/switch2`), artwork or emulator settings.
 
 ## Troubleshooting
 
-- **Setup menu > Run verification** checks glibc, GPU and Vulkan, RAM, installed builds, keys, firmware, game folders, shortcuts and the boot service.
-- The last game launch is logged to `/userdata/system/logs/switch2-launch.log`.
+- **Switch 2 Manager > Check this computer** (or the setup menu's **Run verification**) checks glibc, GPU and Vulkan, RAM, Batocera's launcher, installed builds, keys, firmware, saves, game folders, shortcuts and the boot service.
+- If a game doesn't start, EmulationStation shows why. The last launch is logged to `/userdata/system/logs/switch2-launch.log` (**Switch 2 Manager > Show the last game log**).
+- A problem with the add-on itself: **Switch 2 Manager > Send a log to the developer**. Problems inside a game go to the emulator's own GitHub page.
+- After installing or updating, restart EmulationStation if the Switch 2 system or its options look out of date.
 - After an emulator update, clear the game's shader cache if you see glitches.
 
 ## Known limits
 
-- Tested in a simulated Batocera layout, not yet on real hardware.
+- Tested in a simulated Batocera layout, not yet on real hardware: in particular Batocera's launcher taking the add-on's plug-in (built the same way as PS5 on Batocera's) and the automatic controller mapping.
 - Fritchii's config folder is assumed to be `~/.config/fritchii` (its data folder is `~/.local/share/fritchii`); if ES settings don't reach Fritchii, that path is the thing to check.
 - The automatic controller setup is written from Batocera's button numbers and hasn't been tried on every controller yet; if a button is wrong, set **Controllers** to *Keep the emulator's own* and map it in the emulator's window.
 - The Switch 2 logo goes into theme folders named `logos` or `logo` (and variants like `logos-white`), and the background into folders named `background` or `backgrounds`. Themes that keep them elsewhere, or only accept `.svg` logos, won't show them.
