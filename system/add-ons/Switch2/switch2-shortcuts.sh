@@ -1,5 +1,5 @@
 #!/bin/bash
-# Creates the F1 menu shortcuts: Eglantine, Lichii, Switch 2 Update and
+# Creates the F1 menu shortcuts: Eglantine, Lichii, Switch 2 Settings and
 # Switch 2 Uninstall,
 # each with its own bundled icon (assets/icon-*.png). Run by the installer and
 # after emulator updates; safe to run any time.
@@ -33,13 +33,16 @@ desktop switch2-eglantine.desktop "Eglantine" \
     "Open Eglantine (Standard, PGO, PokeDinner or Orchid)" "$DEST/switch2-open.sh eglantine" "$ICONS/icon-eglantine.png"
 desktop switch2-lichii.desktop "Lichii" \
     "Open Lichii (Standard, PGO or Fritchii)" "$DEST/switch2-open.sh lichii" "$ICONS/icon-lichii.png"
-desktop switch2-update.desktop "Switch 2 Update" \
-    "Update the Switch 2 add-on and its emulators" \
-    "$DEST/switch2-terminal.sh $DEST/Update-Switch2.sh" "$ICONS/icon-update.png"
+desktop switch2-settings.desktop "Switch 2 Settings" \
+    "Artwork for your games, updates and settings" \
+    "python3 $DEST/switch2-settings" "$ICONS/icon-settings.png"
 desktop switch2-uninstall.desktop "Switch 2 Uninstall" \
     "Remove the Switch 2 add-on (keeps games, keys and saves)" \
     "$DEST/switch2-terminal.sh $DEST/Uninstall-Switch2.sh" "$ICONS/icon-switch2.png"
-rm -f "$APPS_USER/switch2-setup.desktop" "$APPS_SYS/switch2-setup.desktop" 2>/dev/null
+# Shortcuts of earlier versions: Switch 2 Setup, then Switch 2 Update (now inside Switch 2 Settings).
+for old in switch2-setup.desktop switch2-update.desktop; do
+    rm -f "$APPS_USER/$old" "$APPS_SYS/$old" 2>/dev/null
+done
 
 # /usr/share/applications is rebuilt every boot; the "switch2" service
 # symlinks these shortcuts into it at startup. Refresh the links now too.

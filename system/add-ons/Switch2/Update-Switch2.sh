@@ -1,7 +1,7 @@
 #!/bin/bash
 # Switch 2 Update: updates the add-on itself from GitHub, then every
 # emulator build that is installed. Run from F1 > Applications > Switch 2
-# Update, the setup menu, or:  bash /userdata/system/add-ons/Switch2/Update-Switch2.sh
+# Settings > Update everything, the setup menu, or:  bash /userdata/system/add-ons/Switch2/Update-Switch2.sh
 #
 # While the GitHub repo is public, no token is needed. If it is private,
 # updating the add-on needs a read-only token: you are asked for it, and can

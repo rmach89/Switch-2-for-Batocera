@@ -33,7 +33,7 @@
 
 ![Advanced game options](docs/images/es-options.png)
 
-**F1 menu shortcuts** for Eglantine, Lichii, Switch 2 Update and Switch 2 Uninstall.
+**F1 menu shortcuts** for Eglantine, Lichii, Switch 2 Settings and Switch 2 Uninstall.
 
 ![F1 Applications menu](docs/images/f1.png)
 
@@ -83,7 +83,7 @@ curl -fsSL https://raw.githubusercontent.com/rmach89/Switch-2-for-Batocera/main/
 curl -fsSL https://raw.githubusercontent.com/rmach89/Switch-2-for-Batocera/main/install.sh | bash -s -- --download-only         # fetch now, install later
 ```
 
-After that, use **F1 > Applications > Switch 2 Update** to keep the add-on and emulators current (running the same command again also works). The setup menu stays available at `bash /userdata/Switch-2-for-Batocera/Install-Eglantine-GUI.sh`.
+After that, use **F1 > Applications > Switch 2 Settings > Update everything** to keep the add-on and emulators current (running the same command again also works). The setup menu stays available at `bash /userdata/Switch-2-for-Batocera/Install-Eglantine-GUI.sh`.
 
 <details>
 <summary>If this repo is private</summary>
@@ -126,6 +126,55 @@ bash Install-Eglantine-Batocera-Compatibility.sh [--no-download] [--only pgo,lic
 
 Batocera rebuilds `/usr/share` at every boot. A small service, `/userdata/system/services/switch2`, symlinks the F1 shortcuts and the Switch 2 logo and background back into place at startup. Where a theme ships its own Switch 2 logo or background (Carbon does), the add-on's is used instead: built-in themes get theirs back from the system at the next boot after uninstalling, and in themes under `/userdata/themes` the original is kept as `*.switch2-orig` and restored on uninstall. It only creates links to files in `/userdata`, never copies into the system and never uses `batocera-save-overlay`. If the shortcuts or logo are missing after a reboot, turn on **switch2** in *Main menu > System settings > Services*.
 
+## Switch 2 Settings
+
+**F1 > Applications > Switch 2 Settings** opens one window for everything after installing. It works with a
+controller as well as a mouse and keyboard: A goes ahead, B cancels, X closes, Y does the window's extra button,
+L1/R1 move between parts of a window and Start (Plus) ticks a box. The front page shows the add-on's version,
+whether an update is waiting, and how many games have no artwork yet.
+
+- **Get artwork and details for my games**: artwork, descriptions, dates and genres for the games you pick (see below).
+- **Update everything**: the add-on, then every installed emulator build (see [Updating](#updating)).
+- **Check this computer**: the compatibility check.
+- **Show the last game log**: the end of `switch2-launch.log`.
+- **Settings**: artwork sites and logins, combined picture style, default emulator, emulator updates when a game
+  starts, and window style (system, dark or light).
+
+## Artwork
+
+Batocera's own scraper has no Switch 2 system, so the add-on has its own, ported from
+[PS5 on Batocera](https://github.com/rmach89/ps5bato). It asks these sites in order and fills in what one doesn't have
+from the next:
+
+| Site | Login | What it gives |
+|---|---|---|
+| **Switch 2 for Batocera** | none | the add-on's own artwork collection: box, box back, logo, background, screenshot, game card, video |
+| ScreenScraper | free account | everything, including videos and manuals |
+| LaunchBox | none | details and artwork (downloads its database, about 110 MB, every two weeks) |
+| IGDB | free Twitch developer ID | details, cover, screenshots, artwork |
+| TheGamesDB, SteamGridDB, RAWG, Giant Bomb | free key | details and artwork |
+| MobyGames | paid key | covers and screenshots |
+
+Logins go in **Settings > Artwork sites and logins** and stay on that Batocera. ScreenScraper and IGDB logins already
+saved in EmulationStation's scraper settings are used too. Each site's Switch 2 listing is looked up by name, so a
+site that hasn't added the Switch 2 yet is simply skipped.
+
+Games are matched by title ID where the add-on's collection has one, and otherwise by name. The add-on reads the
+title and title ID from a `.sw2` folder's own `control.nacp` or `exefs/main.npdm`, and from a file name such as
+`Game [0100F4C01A1E6000].nsp`. Other names are tidied before searching (brackets, versions and "Nintendo Switch 2
+Edition" are left out), and only a close match is used, never a guess. For one game you can edit the name to search
+for. You can pick every picture yourself from all the sites' results, or let the first site fill each place.
+
+**Combined pictures:** the game's picture in EmulationStation can be a combined picture drawn from its artwork: the
+background, box, game card and logo with a Switch 2 in front. Two templates come with the add-on, **Nintendo Switch
+2** and **Nintendo Switch 2 Zelda 40th Anniversary**; choose one (or none) in **Settings > Combined picture style**.
+Templates use Skraper's mix format: add your own as a folder with `template.xml` and its pictures in
+`/userdata/system/add-ons/Switch2/mix/`. Updates keep templates you added.
+
+The artwork goes in `/userdata/roms/switch2/images` (and `videos`), and into `gamelist.xml`. It can also run
+without the window: `python3 /userdata/system/add-ons/Switch2/switch2.py scrape` fetches artwork for every game
+that has none.
+
 ## Games
 
 Put games in `/userdata/roms/switch2/` as:
@@ -138,15 +187,15 @@ For `.sw2` folders the newest update launches by default; set **GAME VERSION** t
 ## Choosing a build and settings
 
 - **One game:** the game's *Advanced game options* > **EMULATOR BUILD**, plus graphics and CPU options.
-- **All games:** *Game settings > Per-system advanced configuration > Nintendo Switch 2*, or **Choose default emulator build** in the setup menu.
+- **All games:** *Game settings > Per-system advanced configuration > Nintendo Switch 2*, or **Switch 2 Settings > Settings > Default emulator**.
 
 Options left on default use whatever is set in the emulator's own window. Eglantine, Lichii and Orchid share the same config folder, so settings carry over between them. Fritchii has its own: ES settings apply to it once Fritchii has been opened once and created its config.
 
 ## Updating
 
-**F1 > Applications > Switch 2 Update** updates everything in one go: first the add-on itself from this repo, then every emulator build you have installed. It shows a summary when it's done and keeps a log at `/userdata/system/add-ons/Switch2/update.log`.
+**Switch 2 Settings > Update everything** updates everything in one go: first the add-on itself from this repo, then every emulator build you have installed. It shows a summary when it's done and keeps a log at `/userdata/system/add-ons/Switch2/update.log`.
 
-- No token is needed while this repo is public. If it's private, Switch 2 Update asks for your read-only GitHub token and can remember it on that Batocera (stored readable only by root in the add-on folder, deleted on uninstall). Leave it empty to update only the emulators.
+- No token is needed while this repo is public. If it's private, it asks for your read-only GitHub token and can remember it on that Batocera (stored readable only by root in the add-on folder, deleted on uninstall). Leave it empty to update only the emulators.
 - If a remembered token stops working (expired or deleted), it offers to forget it so you're asked for a new one.
 - The same thing is in the setup menu as **Update everything**. Add-on updates need an install done with the curl command; a zip install can still update its emulators.
 
@@ -165,6 +214,8 @@ Settings live in `/userdata/system/add-ons/Switch2/updater.conf`:
 lichii_tag=latest     # or pin a release, e.g. build-228
 auto_update=0         # 1 = check the launched build once a day at game start
 ```
+
+(**Switch 2 Settings > Settings > Emulator updates when a game starts** changes `auto_update` for you.)
 
 ## Uninstall
 
@@ -195,8 +246,10 @@ It asks before deleting the downloaded emulators and your Switch 2 options. It n
 install.sh                                  one-command installer (curl ... | bash)
 Install-Eglantine-GUI.sh                    setup menu
 Install-Eglantine-Batocera-Compatibility.sh installer
-system/add-ons/Switch2/                   launcher, updater, settings helper, checker,
-                                            F1 shortcut scripts, uninstaller, icons
+system/add-ons/Switch2/                     launcher, updater, settings helper, checker,
+                                            F1 shortcut scripts, uninstaller, icons,
+                                            Switch 2 Settings (switch2-settings, switch2.py,
+                                            scraper.py, mix.py, pad.py) and mix/ templates
 system/configs/emulationstation/            Switch 2 system and per-game options
 system/services/switch2                     boot service (symlinks only)
 ```

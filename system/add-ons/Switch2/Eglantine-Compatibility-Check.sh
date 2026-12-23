@@ -38,6 +38,14 @@ fi
 
 if command -v python3 >/dev/null 2>&1; then ok "Python 3: $(python3 -V 2>&1)"
 else warn "Python 3 missing: updater and ES per-game settings cannot run"; fi
+command -v yad >/dev/null 2>&1 && ok "yad (Switch 2 Settings windows): found" \
+  || warn "yad missing: Switch 2 Settings cannot open its windows"
+if command -v python3 >/dev/null 2>&1; then
+  python3 -c 'import PIL' 2>/dev/null && ok "Pillow (artwork previews and combined pictures): found" \
+    || warn "Pillow missing: no artwork previews or combined pictures"
+fi
+n="$(ls -d "$ADDON"/mix/*/template.xml 2>/dev/null | wc -l)"
+(( n > 0 )) && ok "Combined picture templates: $n" || warn "No combined picture templates in $ADDON/mix"
 
 mem_kb="$(awk '/MemTotal/{print $2}' /proc/meminfo 2>/dev/null)"
 if [[ -n "$mem_kb" ]]; then
@@ -62,7 +70,8 @@ free_mb="$(df -Pm "$USERDATA" 2>/dev/null | awk 'NR==2{print $4}')"
   || warn "Only ${free_mb} MB free on userdata (updates need room for a second copy)"; }
 
 hdr "Add-on files"
-for f in Launch.sh Switch2-Updater.py Update-Switch2.sh eglantine-settings.py Eglantine-Compatibility-Check.sh updater.conf; do
+for f in Launch.sh Switch2-Updater.py Update-Switch2.sh eglantine-settings.py Eglantine-Compatibility-Check.sh updater.conf \
+         switch2-settings switch2.py scraper.py mix.py pad.py; do
   [[ -f "$ADDON/$f" ]] && ok "$f" || fail "Missing: $ADDON/$f"
 done
 [[ -x "$ADDON/Launch.sh" ]] || warn "Launch.sh not executable (ES runs it through bash, so this is OK)"
@@ -84,7 +93,7 @@ case "$st" in
      th="$(sed -n 's/.*(\(.*\))$/\1/p' <<<"$st")"
      ok "Switch 2 logo in ${lg:-0} theme folder(s), background in ${bg:-0}${th:+ ($th)}" ;;
 esac
-for f in eglantine lichii update uninstall; do
+for f in eglantine lichii settings uninstall; do
   [[ -f "$USERDATA/system/.local/share/applications/switch2-$f.desktop" ]] \
     && ok "F1 shortcut: switch2-$f" || warn "F1 shortcut missing: switch2-$f (re-run Install / repair)"
 done

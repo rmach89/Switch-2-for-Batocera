@@ -91,7 +91,7 @@ cp -a "$ADDON_SRC/." "$DEST/" || fail "Failed copying add-on files."
 # User choices are only created, never overwritten.
 [[ -f "$DEST/updater.conf" ]] || cp "$DEST/updater.conf.default" "$DEST/updater.conf"
 [[ -f "$DEST/selected-emulator" ]] || printf 'standard\n' > "$DEST/selected-emulator"
-chmod +x "$DEST"/*.sh "$DEST"/*.py 2>/dev/null
+chmod +x "$DEST"/*.sh "$DEST"/*.py "$DEST/switch2-settings" 2>/dev/null
 for app in "$DEST"/*.AppImage; do [[ -f "$app" ]] && chmod +x "$app"; done
 # Old Grok-era leftovers that are no longer used.
 rm -f "$DEST/last-auto-update-check"

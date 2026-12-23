@@ -1,0 +1,494 @@
+#!/usr/bin/env python3
+# Switch 2 for Batocera: games, game list, artwork and settings, for the Switch 2 Settings window.
+# SPDX-License-Identifier: GPL-2.0-or-later
+# The artwork part is ported from PS5 on Batocera (github.com/rmach89/ps5bato).
+"""switch2.py scrape [game ...]     get artwork and details (all games without artwork when none are named)
+switch2.py games                  list the Switch 2 games and their title IDs
+switch2.py unscraped              how many games have no artwork yet"""
+
+from __future__ import annotations
+
+import contextlib
+import fcntl
+import fnmatch
+import glob
+import os
+import re
+import struct
+import sys
+import urllib.request
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import mix  # noqa: E402
+import scraper  # noqa: E402
+
+USERDATA = Path(os.environ.get("USERDATA", "/userdata"))
+HOME = USERDATA / "system/add-ons/Switch2"
+CONF = HOME / "switch2.conf"
+ROMS = Path(os.environ.get("SWITCH2_ROMS", USERDATA / "roms/switch2"))
+LOGS = USERDATA / "system/logs"
+ES_CONFIG = USERDATA / "system/configs/emulationstation"
+BATOCERA_CONF = USERDATA / "system/batocera.conf"
+UPDATER_CONF = HOME / "updater.conf"
+SELECTED = HOME / "selected-emulator"
+
+GAME_SUFFIXES = (".sw2", ".nsp", ".xci", ".nup")
+MEDIA_DIRS = {"images", "videos", "manuals"}
+# The relay that hands out the private artwork repository (rmach89/switch2artwork), shared with PS5 on Batocera.
+# ARTWORK_RELAY in switch2.conf overrides it.
+ARTWORK_RELAY = "https://ps5bato-log-relay.rmachnowski2000.workers.dev/"
+DEFAULT_MIX = "Nintendo Switch 2"
+
+BUILDS = {"standard": "Eglantine", "pgo": "Eglantine PGO", "pokedinner": "PokeDinner",
+          "orchid_standard": "Orchid", "orchid_pgo": "Orchid PGO", "lichii_standard": "Lichii",
+          "lichii_pgo": "Lichii PGO", "fritchii": "Fritchii"}
+
+
+class AddonError(Exception):
+    """A problem to show to the user as is."""
+
+
+class Cancelled(Exception):
+    pass
+
+
+class Report:
+    """Progress sink: prints on a terminal, and the window replaces it."""
+
+    def message(self, text):
+        print(text, flush=True)
+
+    def percent(self, value):
+        pass
+
+    def check(self):
+        """Raises Cancelled when the user gave up."""
+
+
+# ------------------------------------------------------------------ settings
+
+def read_conf(path=CONF):
+    values = {}
+    with contextlib.suppress(OSError):
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                key, value = line.split("=", 1)
+                values[key.strip()] = value.strip()
+    return values
+
+
+def set_conf(key, value, path=CONF):
+    lines = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
+    kept = [line for line in lines if line.split("=", 1)[0].strip() != key]
+    temporary = path.with_suffix(".new")
+    temporary.write_text("\n".join([*kept, f"{key}={value}"]) + "\n", encoding="utf-8")
+    os.replace(temporary, path)
+
+
+def artwork_relay():
+    return read_conf().get("ARTWORK_RELAY", ARTWORK_RELAY).strip()
+
+
+def scraper_settings():
+    return scraper.Settings(HOME / "scraper.conf", ES_CONFIG / "es_settings.cfg")
+
+
+def default_build():
+    with contextlib.suppress(OSError):
+        build = SELECTED.read_text().strip()
+        if build in BUILDS:
+            return build
+    return "standard"
+
+
+def installed_builds():
+    names = {"standard": "eglantine_standard", "pgo": "eglantine_pgo", "pokedinner": "eglantine_pokedinner",
+             "orchid_standard": "orchid_standard", "orchid_pgo": "orchid_pgo", "lichii_standard": "lichii_standard",
+             "lichii_pgo": "lichii_pgo", "fritchii": "fritchii"}
+    return [build for build, file in names.items() if (HOME / f"{file}.AppImage").is_file()]
+
+
+def auto_update():
+    return read_conf(UPDATER_CONF).get("auto_update", "0") == "1"
+
+
+# --------------------------------------------------------------------- games
+
+def all_games():
+    """Every Switch 2 game in the ROM folder: .sw2 folders, and .nsp, .xci, .nup and .sw2 files."""
+    if not ROMS.is_dir():
+        return []
+    return sorted(p for p in ROMS.iterdir() if not p.name.startswith(".") and p.name not in MEDIA_DIRS
+                  and p.suffix.lower() in GAME_SUFFIXES)
+
+
+def find_files(folder, pattern, depth=6):
+    """Files under folder matching pattern, shallowest first, without walking too deep."""
+    found = []
+    base = len(folder.parts)
+    for root, dirs, files in os.walk(folder):
+        if len(Path(root).parts) - base >= depth:
+            dirs[:] = []
+        dirs.sort()
+        found += [Path(root) / name for name in sorted(files) if fnmatch.fnmatch(name.lower(), pattern)]
+    # the base game before updates
+    return sorted(found, key=lambda p: ("updates" in [part.lower() for part in p.parts], len(p.parts)))
+
+
+def read_nacp(path):
+    """(English title, title ID) from a control.nacp, either may be ""."""
+    try:
+        data = path.read_bytes()[:0x4000]
+    except OSError:
+        return "", ""
+    title = ""
+    # 16 languages of 0x300 bytes each: a 0x200-byte name, then the publisher; American English first
+    for language in range(16):
+        raw = data[language * 0x300: language * 0x300 + 0x200].split(b"\0", 1)[0]
+        text = raw.decode("utf-8", "replace").strip()
+        if text:
+            title = text
+            break
+    title_id = ""
+    if len(data) >= 0x3080:
+        number = struct.unpack_from("<Q", data, 0x3078)[0]  # the save data owner: the game's own ID
+        title_id = f"{number:016X}" if number else ""
+    return title, title_id
+
+
+def read_npdm(path):
+    """The program's title ID from exefs/main.npdm, or ""."""
+    try:
+        data = path.read_bytes()[:0x10000]
+        if data[:4] != b"META":
+            return ""
+        offset = struct.unpack_from("<I", data, 0x70)[0]
+        if data[offset:offset + 4] != b"ACI0":
+            return ""
+        number = struct.unpack_from("<Q", data, offset + 0x10)[0]
+        return f"{number:016X}" if number else ""
+    except (OSError, struct.error):
+        return ""
+
+
+def game_details(path):
+    """(title, title ID) from the game's own files and name."""
+    title = title_id = ""
+    if path.is_dir():
+        for nacp in find_files(path, "*.nacp")[:3]:
+            title, title_id = read_nacp(nacp)
+            if title or title_id:
+                break
+        if not title_id:
+            for npdm in find_files(path, "main.npdm")[:3]:
+                title_id = read_npdm(npdm)
+                if title_id:
+                    break
+    if not title_id:
+        match = re.search(r"\b(0[0-9A-Fa-f]{15})\b", path.name)
+        title_id = match.group(1).upper() if match else ""
+    if not title:
+        title = " ".join(re.sub(r"\[[^\]]*\]|\([^)]*\)|\bv\d+(?:\.\d+)*\b", " ", path.stem)
+                         .replace("_", " ").split()) or path.stem
+    return title, title_id
+
+
+def game_title(path):
+    return game_details(path)[0]
+
+
+def game_id(path):
+    return game_details(path)[1]
+
+
+# ---------------------------------------------------------- EmulationStation
+
+_gamelist_depth = 0
+
+
+@contextlib.contextmanager
+def gamelist_lock():
+    """One change to the game list at a time."""
+    global _gamelist_depth
+    if _gamelist_depth:
+        _gamelist_depth += 1
+        try:
+            yield
+        finally:
+            _gamelist_depth -= 1
+        return
+    HOME.mkdir(parents=True, exist_ok=True)
+    with open(HOME / ".gamelist.lock", "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        _gamelist_depth = 1
+        try:
+            yield
+        finally:
+            _gamelist_depth = 0
+
+
+def read_gamelist():
+    path = ROMS / "gamelist.xml"
+    try:
+        return ET.parse(path).getroot() if path.is_file() and path.stat().st_size else ET.Element("gameList")
+    except ET.ParseError:
+        raise AddonError(f"{path} could not be read. Fix or remove it, then try again.") from None
+
+
+def write_gamelist(root):
+    path = ROMS / "gamelist.xml"
+    ET.indent(root)
+    temporary = path.with_name(f".gamelist.xml.{os.getpid()}.new")
+    try:
+        temporary.write_bytes(b'<?xml version="1.0"?>\n' + ET.tostring(root, encoding="utf-8") + b"\n")
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def entry_for(root, path, title):
+    key = f"./{path.name}"
+    entry = next((g for g in root.findall("game") if g.findtext("path") == key), None)
+    if entry is None:
+        entry = ET.SubElement(root, "game")
+        ET.SubElement(entry, "path").text = key
+        ET.SubElement(entry, "name").text = title
+    return entry
+
+
+def games_without_artwork():
+    """The games that have no picture or box yet."""
+    try:
+        root = ET.parse(ROMS / "gamelist.xml").getroot()
+    except (OSError, ET.ParseError):
+        return all_games()
+    entries = {g.findtext("path"): g for g in root.findall("game")}
+    found = []
+    for path in all_games():
+        entry = entries.get(f"./{path.name}")
+        if entry is None:
+            found.append(path)
+        elif (entry.findtext("hidden") or "").lower() != "true" and not any(
+                (entry.findtext(field) or "").strip() for field in ("image", "thumbnail", "boxart")):
+            found.append(path)
+    return found
+
+
+def refresh_game_list():
+    """Asks the running EmulationStation to reload its game lists."""
+    try:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open("http://127.0.0.1:1234/reloadgames", timeout=3):
+            return True
+    except OSError:
+        return False
+
+
+# ------------------------------------------------------------------- artwork
+
+def mix_templates():
+    """{name: folder}: the templates that come with the add-on, and any the user added to its mix folder."""
+    return mix.templates(HOME / "mix")
+
+
+def default_mix(settings=None):
+    wanted = (settings or scraper_settings()).get("MIX", DEFAULT_MIX)
+    templates = mix_templates()
+    if wanted == "none" or not templates:
+        return "none"
+    return wanted if wanted in templates else (DEFAULT_MIX if DEFAULT_MIX in templates else next(iter(templates)))
+
+
+def own_picture(stem):
+    return next((p for p in sorted((ROMS / "images").glob(f"{glob.escape(stem)}-image.*"))), None)
+
+
+def show_picture(entry, field, value):
+    item = entry.find(field)
+    if item is None:
+        item = ET.SubElement(entry, field)
+    item.text = value
+
+
+def make_mix(entry, name):
+    """Draws the combined picture for a game list entry from its artwork. Returns the gamelist path, or ''."""
+    folder = mix_templates().get(name)
+    if folder is None:
+        return ""
+    stem = Path(entry.findtext("path") or "game").stem
+    pictures = {}
+    box_fields = ("boxart", "thumbnail") if scraper_settings().get("BOX", "front") == "3d" else ("thumbnail",)
+    for kind, field in (("fanart", "fanart"), ("screenshot", "image"), *(("box", f) for f in reversed(box_fields)),
+                        ("logo", "marquee"), ("disc", "cartridge")):
+        value = (entry.findtext(field) or "").strip()
+        file = (ROMS / value).resolve() if value.startswith("./") else Path(value)
+        if field == "image" and file.name.endswith("-mix.png"):
+            file = own_picture(stem) or file
+        if value and file.is_file() and not file.name.endswith("-mix.png"):
+            pictures[kind] = file
+    target = ROMS / "images" / f"{stem}-mix.png"
+    try:
+        made = mix.render(folder, pictures, target)
+    except (OSError, ValueError, ImportError, ET.ParseError):
+        made = False
+    return f"./images/{target.name}" if made else ""
+
+
+def current_artwork(path):
+    """{gamelist field: file} for the artwork a game has now."""
+    try:
+        root = ET.parse(ROMS / "gamelist.xml").getroot()
+    except (OSError, ET.ParseError):
+        return {}
+    entry = next((g for g in root.findall("game") if g.findtext("path") == f"./{path.name}"), None)
+    found = {}
+    for field in [slot[0] for slot in scraper.SLOTS] + ["mix"] if entry is not None else ():
+        value = (entry.findtext(field) or "").strip()
+        file = (ROMS / value).resolve() if value.startswith("./") else Path(value)
+        if value and file.is_file():
+            found[field] = str(file)
+    return found
+
+
+def own_artwork(path):
+    """[(kind, file)]: pictures that came with a game folder (an icon or picture beside the game data)."""
+    if not path.is_dir():
+        return []
+    found = []
+    for pattern, kinds in (("icon_*.dat", ("box",)), ("*icon*.jpg", ("box",)), ("*icon*.png", ("box",))):
+        for file in find_files(path, pattern, depth=4)[:1]:
+            with contextlib.suppress(OSError):
+                head = file.read_bytes()[:4]
+                if head.startswith(b"\xff\xd8\xff") or head.startswith(b"\x89PNG"):
+                    found += [(kind, file) for kind in kinds]
+        if found:
+            break
+    return found
+
+
+def scrape(games, report=None, title=None, choose=None):
+    """Gets artwork and details for games. With choose(title, choices), the artwork is picked for each game.
+    Returns (lines to show, {site: problem})."""
+    report = report or Report()
+    settings = scraper_settings()
+    scraper.RELAY = artwork_relay()
+    finder = scraper.Scraper(settings, report, HOME)
+    templates, default = mix_templates(), default_mix(settings)
+    mixes = [(name, mix.sample(folder)) for name, folder in sorted(templates.items(), key=lambda t: t[0] != default)]
+    if not finder.sites:
+        raise AddonError("No artwork site is ready to use. Open Settings > Artwork sites and logins first.")
+    ROMS.mkdir(parents=True, exist_ok=True)
+    lines = []
+    for number, path in enumerate(games):
+        report.percent(100 * number / len(games))
+        own_title, title_id = game_details(path)
+        name = title or own_title
+        found, sources = finder.look_up(name, title_id)
+        own = own_artwork(path)
+        found["pictures"] += [{"site": "From the game", "kind": kind, "url": file.as_uri()} for kind, file in own]
+        if not sources and own:
+            sources = ["the game's own pictures"]
+        if not sources:
+            lines.append(f"{name}: not found" + ("" if title_id else " (no title ID found in the game)"))
+            continue
+        media = finder.media(found, ROMS, path.stem, name, choose, current_artwork(path) if choose else None,
+                             mixes if choose else ())
+        if media is None:
+            lines.append(f"{name}: skipped")
+            continue
+        template = media.pop("_mix", None) if choose else default
+        with gamelist_lock():
+            root = read_gamelist()
+            key = f"./{path.name}"
+            entry = entry_for(root, path, name)
+            for field, value in {**{f: found[f][0] for f in scraper.DETAILS if found.get(f)}, **media}.items():
+                item = entry.find(field)
+                if item is None:
+                    item = ET.SubElement(entry, field)
+                own_file = (item.text or "").startswith((f"{key}/", "./images/", "./videos/", "./manuals/"))
+                # artwork the user chose elsewhere stays, unless they picked a new one here
+                if field not in media or not item.text or own_file or choose:
+                    item.text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", str(value))
+            if template and template != "none":
+                made = make_mix(entry, template)
+                if made:
+                    show_picture(entry, "mix", made)
+                    show_picture(entry, "image", made)  # the combined picture is what EmulationStation shows
+                    media["mix"] = made
+            elif template == "none" and choose and entry.find("mix") is not None:
+                entry.remove(entry.find("mix"))
+                if (entry.findtext("image") or "").endswith("-mix.png"):
+                    picture = own_picture(path.stem)
+                    if picture is not None:
+                        show_picture(entry, "image", f"./images/{picture.name}")
+                    else:
+                        entry.remove(entry.find("image"))
+            write_gamelist(root)
+        lines.append(f"{name}: {', '.join(sources)}" + (f" ({len(media)} pictures saved)" if media
+                                                       else " (details only, no new pictures)"))
+    return lines, {scraper.SITES[name]: problem for name, problem in finder.problems.items()}
+
+
+def remake_mixes(name):
+    """Draws every game's combined picture again with another template ("none" takes them away)."""
+    count = 0
+    with gamelist_lock():
+        root = read_gamelist()
+        for entry in root.findall("game"):
+            if entry.find("mix") is None:
+                continue
+            if name == "none":
+                entry.remove(entry.find("mix"))
+                picture = own_picture(Path(entry.findtext("path") or "").stem)
+                if (entry.findtext("image") or "").endswith("-mix.png"):
+                    if picture is not None:
+                        show_picture(entry, "image", f"./images/{picture.name}")
+                    elif entry.find("image") is not None:
+                        entry.remove(entry.find("image"))
+                count += 1
+                continue
+            made = make_mix(entry, name)
+            if made:
+                show_picture(entry, "mix", made)
+                show_picture(entry, "image", made)
+                count += 1
+        write_gamelist(root)
+    return count
+
+
+# ---------------------------------------------------------------------- main
+
+def main(arguments):
+    command = arguments[0] if arguments else ""
+    if command == "games":
+        for path in all_games():
+            title, title_id = game_details(path)
+            print(f"{title_id or '(no title ID)':16}  {title}  [{path.name}]")
+    elif command == "unscraped":
+        print(len(games_without_artwork()))
+    elif command == "scrape":
+        games = [Path(a).resolve() for a in arguments[1:]] or games_without_artwork()
+        if not games:
+            print("Every game has artwork.")
+            return 0
+        try:
+            lines, problems = scrape(games)
+        except AddonError as error:
+            print(error, file=sys.stderr)
+            return 1
+        print("\n".join(lines))
+        for site, problem in problems.items():
+            print(f"{site}: {problem}", file=sys.stderr)
+        refresh_game_list()
+    else:
+        print(__doc__)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
