@@ -1,0 +1,2 @@
+[batocera_launch.emulators]
+switch2 = switch2_batocera:Switch2

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Switch 2 Settings: the window in Batocera's F1 applications menu for artwork, updates and settings.
+# Switch 2 Manager: the window in Batocera's F1 applications menu for artwork, updates and settings.
 # SPDX-License-Identifier: GPL-2.0-or-later
 # The windows are ported from PS5 on Batocera's AnyPS5 converter (github.com/rmach89/ps5bato).
 from __future__ import annotations
@@ -24,12 +24,12 @@ sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import pad  # noqa: E402
 import switch2  # noqa: E402
 
-ICON = str(switch2.HOME / "assets/icon-settings.png")
+ICON = str(switch2.HOME / "assets/icon-manager.png")
 if not os.path.isfile(ICON):
     ICON = str(switch2.HOME / "assets/icon-switch2.png")
-# Started under this name, so Batocera's window manager matches the windows to switch2-settings.desktop
+# Started under this name, so Batocera's window manager matches the windows to switch2-manager.desktop
 YAD = shutil.which("yad") or "yad"
-BASE = ["switch2-settings", "--class=switch2-settings", "--name=switch2-settings", "--title=Switch 2 Settings",
+BASE = ["switch2-manager", "--class=switch2-manager", "--name=switch2-manager", "--title=Switch 2 Manager",
         f"--window-icon={ICON}", "--center", "--borders=14"]
 BUTTONS = switch2.HOME / "assets/buttons"
 LAUNCH_LOG = switch2.LOGS / "switch2-launch.log"
@@ -284,7 +284,7 @@ def working(heading, action):
         return None
     except (switch2.AddonError, OSError) as error:
         window.close()
-        show("That did not work", f"{error}\n\nLog: {switch2.LOGS / 'switch2-settings.log'}", "dialog-error")
+        show("That did not work", f"{error}\n\nLog: {switch2.LOGS / 'switch2-manager.log'}", "dialog-error")
         return None
     window.close()
     return result
@@ -526,7 +526,7 @@ def window_style():
     current = switch2.read_conf().get("WINDOW_THEME", "system").lower()
     choices = "!".join(("^" if value == current else "") + label for label, value in WINDOW_STYLES.items())
     code, answer = yad("--form", "--width=520", "--separator=", "--text=<b>Window style</b>\n\n"
-                       "How the Switch 2 Settings windows look. System default follows Batocera.",
+                       "How the Switch 2 Manager windows look. System default follows Batocera.",
                        "--field=Style:CB", choices, "--button=Cancel:1", "--button=Save:0")
     if code == 0 and answer.strip() in WINDOW_STYLES:
         switch2.set_conf("WINDOW_THEME", WINDOW_STYLES[answer.strip()])
@@ -656,15 +656,65 @@ def style_windows():
 
 # -------------------------------------------------------------- the rest
 
+def run_update(token="", remember=False):
+    """Runs Update-Switch2.sh in its no-prompt mode, its steps on a progress bar. Returns its output."""
+    environment = {**os.environ, "SWITCH2_UI": "window", "SWITCH2_TOKEN": token,
+                   "SWITCH2_REMEMBER": "1" if remember else "0"}
+    arguments, letters = nintendo([f"--image={logo()}", "--progress", "--pulsate", "--width=680", "--no-buttons",
+                                   "--auto-close", "--text=<b>Updating the add-on and the emulators</b>\n"
+                                   "This can take a few minutes. Your games, saves and settings are kept."])
+    bar = subprocess.Popen([*BASE, *arguments], executable=YAD, stdin=subprocess.PIPE, text=True)
+    lines = []
+    with controller(letters):
+        process = subprocess.Popen(["bash", str(switch2.HOME / "Update-Switch2.sh")], env=environment,
+                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                   text=True, errors="replace", bufsize=1)
+        for line in process.stdout:
+            line = re.sub(r"\x1b\[[0-9;]*[A-Za-z]|\r", "", line).rstrip()
+            lines.append(line)
+            shown = re.sub(r"^\[[^\]]*\]\s*", "", line).strip()
+            if shown and "@@summary@@" not in lines and not shown.startswith("@@"):
+                with contextlib.suppress(OSError, ValueError):
+                    bar.stdin.write(f"# {shown[:110]}\n")
+                    bar.stdin.flush()
+        process.wait()
+    with contextlib.suppress(OSError, ValueError):
+        bar.stdin.write("100\n")
+        bar.stdin.close()
+    with contextlib.suppress(subprocess.TimeoutExpired):
+        bar.wait(5)
+    if bar.poll() is None:
+        bar.terminate()
+    return lines
+
+
 def update():
-    """Updates the add-on and every installed emulator in a terminal window, then opens the new Settings."""
-    script = switch2.HOME / "Update-Switch2.sh"
-    if not script.is_file():
+    """Updates the add-on and every installed emulator inside this window, then opens the new window."""
+    if not (switch2.HOME / "Update-Switch2.sh").is_file():
         show("Can't update from here", "Update-Switch2.sh is missing. Install the add-on again.")
         return
-    subprocess.run([str(switch2.HOME / "switch2-terminal.sh"), str(script)], check=False)
-    # the update may have replaced this window's own files
-    os.execv(sys.executable, [sys.executable, os.path.realpath(__file__)])
+    lines = run_update()
+    if "@@token-refused@@" in lines and ask(
+            "GitHub refused the saved token", "It may have expired or been deleted. Forget it, so you can give "
+            "a new one?", "Forget it"):
+        (switch2.HOME / ".github-token").unlink(missing_ok=True)
+        lines.append("@@token-needed@@")
+    if "@@token-needed@@" in lines:
+        code, answer = yad("--form", "--width=640", "--separator=\t",
+                           "--text=<b>The add-on's GitHub repo is private</b>\n\nPaste your read-only GitHub "
+                           "token (it starts with github_pat_), or leave it empty to update only the emulators.",
+                           "--field=Token:H", "", "--field=Remember it on this Batocera (readable only by root):CHK",
+                           "FALSE", "--button=Cancel:1", "--button=Update:0")
+        token, _, remember = answer.partition("\t")
+        if code == 0 and token.strip():
+            lines = run_update(token.strip(), remember.strip("\t") == "TRUE")
+    summary = lines[lines.index("@@summary@@") + 1:] if "@@summary@@" in lines else lines[-20:]
+    text = "\n".join(line for line in summary if not line.startswith("@@")).strip()
+    yad("--text-info", "--wrap", "--width=760", "--height=360", "--button=Close:0",
+        "--text=<b>Update finished</b>", text=text or "The update gave no summary. See update.log.")
+    if any(line.startswith("Add-on: updated") for line in summary):
+        # the update replaced this window's own files
+        os.execv(sys.executable, [sys.executable, os.path.realpath(__file__)])
 
 
 def check():
@@ -692,11 +742,12 @@ def default_build():
     choices = "!".join(("^" if build == current else "") + switch2.BUILDS[build] for build in installed)
     code, answer = yad("--form", "--width=560", "--separator=", "--text=<b>Default emulator</b>\n\n"
                        "Used for every game that has no emulator of its own chosen in EmulationStation\n"
-                       "(a game's Advanced options > Emulator build). Only installed builds are listed.",
+                       "(a game's Advanced options > Emulator). It is the same setting as the system's Emulator\n"
+                       "in EmulationStation. Only installed builds are listed.",
                        "--field=Emulator:CB", choices, "--button=Cancel:1", "--button=Save:0")
     wanted = next((build for build, name in switch2.BUILDS.items() if name == answer.strip()), None)
     if code == 0 and wanted:
-        switch2.SELECTED.write_text(wanted + "\n", encoding="utf-8")
+        switch2.set_default_build(wanted)
 
 
 def emulator_updates():
@@ -780,7 +831,7 @@ def notes():
 def heading():
     lines = "".join(f"\n<span foreground='{colour}'>{html.escape(text)}</span>" for text, colour in notes())
     default = switch2.BUILDS.get(switch2.default_build(), "Eglantine")
-    return ("<span size='large'><b>Switch 2 Settings</b></span>\n"
+    return ("<span size='large'><b>Switch 2 Manager</b></span>\n"
             "Artwork, updates and settings for Switch 2 on Batocera.\n\n"
             f"<span foreground='#0ab9e6'>{html.escape(version_line())} · default emulator {html.escape(default)}"
             f"</span>{lines}")
@@ -803,7 +854,7 @@ def tall_picture():
         for text, colour in notes():
             draw.text((4, line), text, fill=colour, font=font)
             line += 24
-        target = os.path.join(tempfile.gettempdir(), "switch2-window-side.png")
+        target = os.path.join(tempfile.gettempdir(), "switch2-manager-side.png")
         picture.save(target)
         return target
     except (ImportError, OSError, TypeError, ValueError):

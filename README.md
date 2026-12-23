@@ -29,11 +29,11 @@
 
 ![EmulationStation system screen](docs/images/es-system.png)
 
-**Per-game options**: pick the emulator build, resolution, graphics API, console mode and more for each game, or for all of them.
+**Per-game options**: pick the emulator and build, resolution, graphics API, console mode, controllers and Batocera's power and video options for each game, or for all of them. Games start through Batocera's own launcher, so **Hotkey + Start** exits and your controllers are set up automatically.
 
 ![Advanced game options](docs/images/es-options.png)
 
-**F1 menu shortcuts** for Eglantine, Lichii, Switch 2 Settings and Switch 2 Uninstall.
+**F1 menu shortcuts** for Eglantine, Lichii, Switch 2 Manager and Switch 2 Uninstall.
 
 ![F1 Applications menu](docs/images/f1.png)
 
@@ -83,7 +83,7 @@ curl -fsSL https://raw.githubusercontent.com/rmach89/Switch-2-for-Batocera/main/
 curl -fsSL https://raw.githubusercontent.com/rmach89/Switch-2-for-Batocera/main/install.sh | bash -s -- --download-only         # fetch now, install later
 ```
 
-After that, use **F1 > Applications > Switch 2 Settings > Update everything** to keep the add-on and emulators current (running the same command again also works). The setup menu stays available at `bash /userdata/Switch-2-for-Batocera/Install-Eglantine-GUI.sh`.
+After that, use **F1 > Applications > Switch 2 Manager > Update everything** to keep the add-on and emulators current (running the same command again also works). The setup menu stays available at `bash /userdata/Switch-2-for-Batocera/Install-Eglantine-GUI.sh`.
 
 <details>
 <summary>If this repo is private</summary>
@@ -126,9 +126,9 @@ bash Install-Eglantine-Batocera-Compatibility.sh [--no-download] [--only pgo,lic
 
 Batocera rebuilds `/usr/share` at every boot. A small service, `/userdata/system/services/switch2`, symlinks the F1 shortcuts and the Switch 2 logo and background back into place at startup. Where a theme ships its own Switch 2 logo or background (Carbon does), the add-on's is used instead: built-in themes get theirs back from the system at the next boot after uninstalling, and in themes under `/userdata/themes` the original is kept as `*.switch2-orig` and restored on uninstall. It only creates links to files in `/userdata`, never copies into the system and never uses `batocera-save-overlay`. If the shortcuts or logo are missing after a reboot, turn on **switch2** in *Main menu > System settings > Services*.
 
-## Switch 2 Settings
+## Switch 2 Manager
 
-**F1 > Applications > Switch 2 Settings** opens one window for everything after installing. It works with a
+**F1 > Applications > Switch 2 Manager** opens one window for everything after installing. It works with a
 controller as well as a mouse and keyboard: A goes ahead, B cancels, X closes, Y does the window's extra button,
 L1/R1 move between parts of a window and Start (Plus) ticks a box. The front page shows the add-on's version,
 whether an update is waiting, and how many games have no artwork yet.
@@ -184,16 +184,54 @@ Put games in `/userdata/roms/switch2/` as:
 
 For `.sw2` folders the newest update launches by default; set **GAME VERSION** to *Base game* to launch the base instead.
 
-## Choosing a build and settings
+## In EmulationStation
 
-- **One game:** the game's *Advanced game options* > **EMULATOR BUILD**, plus graphics and CPU options.
-- **All games:** *Game settings > Per-system advanced configuration > Nintendo Switch 2*, or **Switch 2 Settings > Settings > Default emulator**.
+**Choosing the emulator.** Eglantine and Lichii are EmulationStation emulators of their own, with their builds as
+cores: Eglantine has Standard, PGO, PokeDinner, Orchid and Orchid PGO; Lichii has Standard, PGO and Fritchii.
 
-Options left on default use whatever is set in the emulator's own window. Eglantine, Lichii and Orchid share the same config folder, so settings carry over between them. Fritchii has its own: ES settings apply to it once Fritchii has been opened once and created its config.
+- **One game:** the game's *Advanced game options* > **EMULATOR**.
+- **All games:** *Game settings > Per-system advanced configuration > Nintendo Switch 2* > **EMULATOR**, or
+  **Switch 2 Manager > Settings > Default emulator** (the same setting).
+
+A game's choice from an earlier version (its EMULATOR BUILD option) still counts until you pick an emulator for it.
+
+**Options**, per game or for the whole system, in the same menus:
+
+| Menu | Options |
+|---|---|
+| System | game version (newest update or base), console mode, memory layout, language, region |
+| Graphics | graphics API, resolution, VSync, upscaling filter, FSR sharpness, anti-aliasing, aspect ratio, frame generation |
+| Advanced graphics | GPU and DMA accuracy, asynchronous shaders, disk shader cache, anisotropic filtering, ASTC, VRAM, video decoding, frame pacing, extended dynamic state |
+| CPU | CPU accuracy, multicore, speed limit |
+| Controls | controller setup (automatic or the emulator's own), controller type (Pro Controller or Dual Joy-Cons) |
+| Batocera's own | power mode, CPU cores (fast cores only), TDP, platform profile, video mode |
+
+Options left on default use whatever is set in the emulator's own window. Eglantine, Lichii and Orchid share the
+same config folder, so settings carry over between them. Fritchii has its own: ES settings apply to it once Fritchii
+has been opened once and created its config.
+
+**Starting games.** A game starts through Batocera's own launcher (batocera-launch, or emulatorlauncher on Batocera
+43 and older) with a small plug-in in `launcher/`, the same way PS5 on Batocera does. So:
+
+- **Hotkey + Start** ends the game, as for Batocera's own emulators.
+- **Controllers** are set up automatically from Batocera's controller settings, player by player, as Pro
+  Controllers (or Dual Joy-Cons). Batocera's hotkey becomes Home when it is a button of its own. To use a mapping
+  made in the emulator's window instead, or motion controls, set **Controls > Controllers** to *Keep the emulator's
+  own* (the automatic setup turns off SDL's HIDAPI drivers so the button numbers match Batocera's, which also turns
+  off motion).
+- Batocera's **power mode, TDP, CPU cores and video mode** options apply while the game runs.
+- If a game doesn't start, EmulationStation shows why, with the log at `/userdata/system/logs/switch2-launch.log`.
+
+If Batocera's launcher is missing or doesn't get to the game, the game starts directly, with the exit hotkey and
+those options applied by the add-on itself. `BATOCERA_LAUNCHER=no` in `/userdata/system/add-ons/Switch2/switch2.conf`
+always starts games directly.
+
+**Kid mode.** Getting artwork also marks each game for EmulationStation's Kid mode from its own age rating
+(10 or younger), unless you've set it yourself.
 
 ## Updating
 
-**Switch 2 Settings > Update everything** updates everything in one go: first the add-on itself from this repo, then every emulator build you have installed. It shows a summary when it's done and keeps a log at `/userdata/system/add-ons/Switch2/update.log`.
+**Switch 2 Manager > Update everything** updates everything in one go, right in the window, with each step on a progress bar: first the add-on itself from this repo, then every emulator build you have installed. It shows a summary when it's done and keeps a log at `/userdata/system/add-ons/Switch2/update.log`.
 
 - No token is needed while this repo is public. If it's private, it asks for your read-only GitHub token and can remember it on that Batocera (stored readable only by root in the add-on folder, deleted on uninstall). Leave it empty to update only the emulators.
 - If a remembered token stops working (expired or deleted), it offers to forget it so you're asked for a new one.
@@ -215,7 +253,7 @@ lichii_tag=latest     # or pin a release, e.g. build-228
 auto_update=0         # 1 = check the launched build once a day at game start
 ```
 
-(**Switch 2 Settings > Settings > Emulator updates when a game starts** changes `auto_update` for you.)
+(**Switch 2 Manager > Settings > Emulator updates when a game starts** changes `auto_update` for you.)
 
 ## Uninstall
 
@@ -237,7 +275,7 @@ It asks before deleting the downloaded emulators and your Switch 2 options. It n
 
 - Tested in a simulated Batocera layout, not yet on real hardware.
 - Fritchii's config folder is assumed to be `~/.config/fritchii` (its data folder is `~/.local/share/fritchii`); if ES settings don't reach Fritchii, that path is the thing to check.
-- Games start through this add-on's own launcher rather than Batocera's, so Batocera's *Hotkey + Start* exit may not work. Set an exit hotkey in the emulator window.
+- The automatic controller setup is written from Batocera's button numbers and hasn't been tried on every controller yet; if a button is wrong, set **Controllers** to *Keep the emulator's own* and map it in the emulator's window.
 - The Switch 2 logo goes into theme folders named `logos` or `logo` (and variants like `logos-white`), and the background into folders named `background` or `backgrounds`. Themes that keep them elsewhere, or only accept `.svg` logos, won't show them.
 
 ## Files
@@ -248,8 +286,10 @@ Install-Eglantine-GUI.sh                    setup menu
 Install-Eglantine-Batocera-Compatibility.sh installer
 system/add-ons/Switch2/                     launcher, updater, settings helper, checker,
                                             F1 shortcut scripts, uninstaller, icons,
-                                            Switch 2 Settings (switch2-settings, switch2.py,
-                                            scraper.py, mix.py, pad.py) and mix/ templates
+                                            Switch 2 Manager (switch2-manager, switch2.py,
+                                            scraper.py, mix.py, pad.py) and mix/ templates,
+                                            game start (switch2-launch.py, Launch.sh,
+                                            switch2-pads.py, power.py) and launcher/ plug-ins
 system/configs/emulationstation/            Switch 2 system and per-game options
 system/services/switch2                     boot service (symlinks only)
 ```

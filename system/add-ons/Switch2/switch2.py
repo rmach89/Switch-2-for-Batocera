@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Switch 2 for Batocera: games, game list, artwork and settings, for the Switch 2 Settings window.
+# Switch 2 for Batocera: games, game list, artwork and settings, for the Switch 2 Manager window.
 # SPDX-License-Identifier: GPL-2.0-or-later
 # The artwork part is ported from PS5 on Batocera (github.com/rmach89/ps5bato).
 """switch2.py scrape [game ...]     get artwork and details (all games without artwork when none are named)
@@ -14,7 +14,9 @@ import fnmatch
 import glob
 import os
 import re
+import shutil
 import struct
+import subprocess
 import sys
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -97,12 +99,50 @@ def scraper_settings():
     return scraper.Settings(HOME / "scraper.conf", ES_CONFIG / "es_settings.cfg")
 
 
+def batocera_value(key):
+    """A system value from batocera.conf (switch2.<key>), or ""."""
+    value = ""
+    with contextlib.suppress(OSError):
+        for line in BATOCERA_CONF.read_text(encoding="utf-8", errors="replace").splitlines():
+            if line.startswith(f"switch2.{key}="):
+                value = line.split("=", 1)[1].strip()
+    return "" if value in ("auto", "default") else value
+
+
+def set_batocera_value(key, value):
+    """Sets switch2.<key> in batocera.conf ("" removes it), with Batocera's own tool when it is there."""
+    tool = shutil.which("batocera-settings-set")
+    if tool:
+        subprocess.run([tool, f"switch2.{key}", value], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       check=False)
+        return
+    lines = BATOCERA_CONF.read_text(encoding="utf-8").splitlines() if BATOCERA_CONF.is_file() else []
+    lines = [line for line in lines if not line.startswith(f"switch2.{key}=")] + ([f"switch2.{key}={value}"]
+                                                                                 if value else [])
+    temporary = BATOCERA_CONF.with_suffix(".switch2.new")
+    temporary.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    os.replace(temporary, BATOCERA_CONF)
+
+
 def default_build():
+    """The system's emulator build: EmulationStation's Emulator choice, else the add-on's own default."""
+    for build in (batocera_value("core"), batocera_value("eglantine_build")):
+        if build in BUILDS:
+            return build
     with contextlib.suppress(OSError):
         build = SELECTED.read_text().strip()
         if build in BUILDS:
             return build
     return "standard"
+
+
+def set_default_build(build):
+    """Makes build the system's Emulator choice in EmulationStation, and the add-on's default."""
+    set_batocera_value("emulator", "lichii" if build.startswith("lichii") or build == "fritchii" else "eglantine")
+    set_batocera_value("core", build)
+    if batocera_value("eglantine_build"):
+        set_batocera_value("eglantine_build", "")  # the older option would otherwise still win
+    SELECTED.write_text(build + "\n", encoding="utf-8")
 
 
 def installed_builds():
@@ -158,6 +198,37 @@ def read_nacp(path):
         number = struct.unpack_from("<Q", data, 0x3078)[0]  # the save data owner: the game's own ID
         title_id = f"{number:016X}" if number else ""
     return title, title_id
+
+
+KID_AGE = 10  # rated for this age or younger: shown in EmulationStation's Kid mode
+# NACP rating organisations: CERO, GRACGCRB, GSRMR, ESRB, ClassInd, USK, PEGI, PEGIPortugal, PEGIBBFC, Russian,
+# ACB, OFLC, IARCGeneric; ESRB, PEGI and USK are asked first
+RATINGS_FIRST = (3, 6, 5)
+
+
+def age_rating(path):
+    """The age the game is rated for, from its control.nacp, or None."""
+    for nacp in find_files(path, "*.nacp")[:3] if path.is_dir() else ():
+        try:
+            data = nacp.read_bytes()[0x3040:0x3060]
+        except OSError:
+            continue
+        if len(data) < 32:
+            continue
+        ages = [age if age < 128 else age - 256 for age in data]
+        for number in (*RATINGS_FIRST, *range(32)):
+            if 0 <= ages[number] <= 21:
+                return ages[number]
+    return None
+
+
+def mark_kid_game(entry, path):
+    """Sets the entry's kidgame from the game's age rating, unless the person set it themselves."""
+    if entry.find("kidgame") is not None:
+        return
+    age = age_rating(path)
+    if age is not None:
+        ET.SubElement(entry, "kidgame").text = "true" if age <= KID_AGE else "false"
 
 
 def read_npdm(path):
@@ -413,6 +484,7 @@ def scrape(games, report=None, title=None, choose=None):
                 # artwork the user chose elsewhere stays, unless they picked a new one here
                 if field not in media or not item.text or own_file or choose:
                     item.text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", str(value))
+            mark_kid_game(entry, path)
             if template and template != "none":
                 made = make_mix(entry, template)
                 if made:

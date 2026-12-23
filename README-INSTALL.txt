@@ -64,7 +64,8 @@ For .sw2 folders the newest update is launched; set GAME VERSION to
 
 CHOOSING A BUILD AND SETTINGS
 - Per game: open the game's options menu in the game list > Advanced game
-  options > EMULATOR BUILD, plus graphics/CPU options.
+  options > EMULATOR (Eglantine or Lichii, and the build), plus graphics,
+  CPU, controller and Batocera power/video options.
 - For all games: Main menu > Game settings > Per-system advanced
   configuration > Nintendo Switch 2, or the setup menu's
   "Choose default emulator build".

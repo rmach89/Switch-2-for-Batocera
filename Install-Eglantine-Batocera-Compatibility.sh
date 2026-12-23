@@ -91,10 +91,12 @@ cp -a "$ADDON_SRC/." "$DEST/" || fail "Failed copying add-on files."
 # User choices are only created, never overwritten.
 [[ -f "$DEST/updater.conf" ]] || cp "$DEST/updater.conf.default" "$DEST/updater.conf"
 [[ -f "$DEST/selected-emulator" ]] || printf 'standard\n' > "$DEST/selected-emulator"
-chmod +x "$DEST"/*.sh "$DEST"/*.py "$DEST/switch2-settings" 2>/dev/null
+chmod +x "$DEST"/*.sh "$DEST"/*.py "$DEST/switch2-manager" 2>/dev/null
 for app in "$DEST"/*.AppImage; do [[ -f "$app" ]] && chmod +x "$app"; done
 # Old Grok-era leftovers that are no longer used.
 rm -f "$DEST/last-auto-update-check"
+# Switch 2 Settings was renamed Switch 2 Manager.
+rm -f "$DEST/switch2-settings" "$DEST/assets/icon-settings.png"
 
 mkdir -p "$ES_DEST" "$ROM_DIR" || fail "Cannot create ES config or ROM folder."
 cp -f "$ES_SRC/es_systems_switch2.cfg" "$ES_SRC/es_features_switch2.cfg" "$ES_DEST/" \

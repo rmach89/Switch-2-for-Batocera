@@ -1,7 +1,12 @@
 #!/bin/bash
 # Switch 2 Update: updates the add-on itself from GitHub, then every
 # emulator build that is installed. Run from F1 > Applications > Switch 2
-# Settings > Update everything, the setup menu, or:  bash /userdata/system/add-ons/Switch2/Update-Switch2.sh
+# Manager > Update everything, the setup menu, or:  bash /userdata/system/add-ons/Switch2/Update-Switch2.sh
+#
+# With SWITCH2_UI=window (Switch 2 Manager) nothing is asked: the steps and
+# the summary are printed, and what would have been asked comes back as a
+# line the window acts on (@@token-needed@@, @@token-refused@@). The window
+# passes a token in SWITCH2_TOKEN, and SWITCH2_REMEMBER=1 to keep it.
 #
 # While the GitHub repo is public, no token is needed. If it is private,
 # updating the add-on needs a read-only token: you are asked for it, and can
@@ -20,19 +25,24 @@ main() {
     local TITLE="Switch 2 Update"
 
     local UI=text
-    if command -v dialog >/dev/null 2>&1; then UI=dialog
+    if [[ "${SWITCH2_UI:-}" == window ]]; then UI=window
+    elif command -v dialog >/dev/null 2>&1; then UI=dialog
     elif command -v whiptail >/dev/null 2>&1; then UI=whiptail; fi
 
     msg() {
-        if [[ $UI == text ]]; then printf '\n%b\n\n' "$1"; read -r -p "Press Enter to close..." _ || true
+        if [[ $UI == window ]]; then printf '@@summary@@\n%b\n' "$1"
+        elif [[ $UI == text ]]; then printf '\n%b\n\n' "$1"; read -r -p "Press Enter to close..." _ || true
         else $UI --title "$TITLE" --msgbox "$1" 16 72; fi
     }
-    yesno() {
-        if [[ $UI == text ]]; then local a; read -r -p "$(printf '%b' "$1") [y/N] " a; [[ "$a" == [yY]* ]]
+    yesno() {   # in the window: only remembering a token, when it was asked for there
+        if [[ $UI == window ]]; then [[ "$1" == Remember* && "${SWITCH2_REMEMBER:-0}" == 1 ]]
+        elif [[ $UI == text ]]; then local a; read -r -p "$(printf '%b' "$1") [y/N] " a; [[ "$a" == [yY]* ]]
         else $UI --title "$TITLE" --yesno "$1" 14 72; fi
     }
     ask_token() {   # prints the token, or nothing if skipped
-        if [[ $UI == text ]]; then
+        if [[ $UI == window ]]; then
+            [[ -n "${SWITCH2_TOKEN:-}" ]] && printf '%s' "$SWITCH2_TOKEN" || echo "@@token-needed@@" >&2
+        elif [[ $UI == text ]]; then
             local t; printf '%b\n' "$1" >&2; read -rs -p "Token (Enter to skip): " t >&2 || true; echo >&2; printf '%s' "$t"
         else
             $UI --title "$TITLE" --passwordbox "$1" 14 72 3>&1 1>&2 2>&3 || true
@@ -40,7 +50,7 @@ main() {
     }
 
     [[ -d "$DEST" ]] || { msg "The Switch 2 add-on is not installed."; return 1; }
-    clear 2>/dev/null || true
+    [[ $UI == window ]] || clear 2>/dev/null || true
     : > "$LOG"
     local summary=""
 
@@ -85,6 +95,7 @@ main() {
                     fi ;;
                 *)  summary+="Add-on: $(printf '%s\n' "$out" | grep 'ERROR' | tail -n 1 | sed 's/.*ERROR: //')\n\n"
                     if (( remembered )) && printf '%s' "$out" | grep -q 'refused'; then
+                        [[ $UI == window ]] && echo "@@token-refused@@"
                         yesno "GitHub refused the saved token (expired or removed?).\n\nForget it so you're asked for a new one next time?" && rm -f "$TOKEN_FILE"
                     fi
                     new_token=0 ;;

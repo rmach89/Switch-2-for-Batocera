@@ -75,9 +75,19 @@ need_install() {
 }
 current_default() {
     local v
-    v="$(awk 'index($0,"switch2.eglantine_build=")==1{v=substr($0,25)} END{print v}' "$CONF" 2>/dev/null)"
+    v="$(awk 'index($0,"switch2.core=")==1{v=substr($0,14)} END{print v}' "$CONF" 2>/dev/null)"
+    [[ -z "$v" ]] && v="$(awk 'index($0,"switch2.eglantine_build=")==1{v=substr($0,25)} END{print v}' "$CONF" 2>/dev/null)"
     [[ -z "$v" ]] && v="$(tr -d '[:space:]' < "$ADDON/selected-emulator" 2>/dev/null)"
     printf '%s' "${v:-standard}"
+}
+set_default_build() {  # ES's own Emulator choice for the system, and the add-on's default
+    local emulator=eglantine
+    case "$1" in lichii_*|fritchii) emulator=lichii ;; esac
+    set_conf switch2.emulator "$emulator"
+    set_conf switch2.core "$1"
+    # the older Emulator build option would otherwise still win
+    grep -q '^switch2\.eglantine_build=' "$CONF" 2>/dev/null && set_conf switch2.eglantine_build ""
+    printf '%s\n' "$1" > "$ADDON/selected-emulator"
 }
 set_conf() {  # set_conf key value  (empty value removes)
     if command -v batocera-settings-set >/dev/null 2>&1; then
@@ -104,8 +114,7 @@ do_install() {
     status=$?
     cur="$(current_default)"
     if [[ ! -f "$ADDON/${FILE[$cur]:-x}.AppImage" && -f "$ADDON/eglantine_pgo.AppImage" ]]; then
-        set_conf switch2.eglantine_build pgo
-        printf 'pgo\n' > "$ADDON/selected-emulator"
+        set_default_build pgo
     fi
     case $status in
         0) ui_msg "Done.\n\nRestart EmulationStation (Main menu > Quit > Restart EmulationStation) so the Nintendo Switch 2 system appears." ;;
@@ -146,8 +155,7 @@ do_default() {
         args+=("$k" "${LABEL[$k]}$mark")
     done
     choice=$(ui_menu "Default build for all Switch 2 games (a game's own ES setting still wins):" "${args[@]}") || return
-    set_conf switch2.eglantine_build "$choice"
-    printf '%s\n' "$choice" > "$ADDON/selected-emulator"
+    set_default_build "$choice"
     [[ -f "$ADDON/${FILE[$choice]}.AppImage" ]] \
         && ui_msg "Default build set to ${LABEL[$choice]}." \
         || ui_msg "Default set to ${LABEL[$choice]}, but it is not installed. Use 'Update emulators' to download it."

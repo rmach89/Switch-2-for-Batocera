@@ -1,4 +1,4 @@
-# Controllers in the Switch 2 Settings windows (from PS5 on Batocera's AnyPS5 converter).
+# Controllers in the Switch 2 Manager windows (from PS5 on Batocera's AnyPS5 converter).
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Reads every game controller and types the keys that work the windows:
 
@@ -18,7 +18,7 @@ import time
 
 SYMBOLS: dict[str, str] = {}
 WAITING: list[str] = []  # keys to type when the loop next runs, such as "tab"
-NAME = "Switch 2 Settings controller"
+NAME = "Switch 2 Manager controller"
 FIRST_REPEAT, REPEAT = 0.4, 0.12
 
 

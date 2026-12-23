@@ -1,4 +1,4 @@
-/* The Switch 2 Settings windows: progress bars in the Joy-Con colours */
+/* The Switch 2 Manager windows: progress bars in the Joy-Con colours */
 @keyframes joycon {
     0%   { background-color: #ff3c28; border-color: #ff3c28; }  /* neon red */
     50%  { background-color: #0ab9e6; border-color: #0ab9e6; }  /* neon blue */

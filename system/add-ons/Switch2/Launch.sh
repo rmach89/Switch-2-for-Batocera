@@ -1,6 +1,8 @@
 #!/bin/bash
-# Switch 2 launcher for Batocera (Eglantine / PokeDinner / Lichii).
-# EmulationStation passes the game (a .sw2 folder, or a .nsp/.xci/.nup file).
+# Switch 2 launcher for Batocera (Eglantine / PokeDinner / Orchid / Lichii /
+# Fritchii). switch2-launch.py runs it with the game (a .sw2 folder, or a
+# .nsp/.xci/.nup file) and SWITCH2_BUILD, SWITCH2_PLAYERS and SWITCH2_RUN set;
+# it also works on its own:  bash Launch.sh <game>
 # For folders this resolves the game's exefs/main.
 #
 # Output goes to /userdata/system/logs/switch2-launch.log (last run only).
@@ -10,6 +12,7 @@ ADDON_DIR="${EGLANTINE_ADDON_DIR:-/userdata/system/add-ons/Switch2}"
 BATOCERA_CONF="${BATOCERA_CONF:-/userdata/system/batocera.conf}"
 BUILD_FILE="$ADDON_DIR/selected-emulator"
 SETTINGS_HELPER="$ADDON_DIR/eglantine-settings.py"
+PADS_HELPER="$ADDON_DIR/switch2-pads.py"
 UPDATER="$ADDON_DIR/Switch2-Updater.py"
 UPDATER_CONF="$ADDON_DIR/updater.conf"
 CHECK_STAMP="$ADDON_DIR/last-auto-update-check"
@@ -61,7 +64,11 @@ conf_get() {   # conf_get <key>  -> per-game value, else system value, else empt
 }
 
 # ----------------------------------------------------------- build choice --
-BUILD="$(conf_get eglantine_build)"
+# switch2-launch.py works it out from ES's Emulator choice; on its own, the
+# older Emulator build option and the default from Switch 2 Manager count.
+BUILD="${SWITCH2_BUILD:-}"
+[[ -z "$BUILD" ]] && BUILD="$(conf_get core)"
+[[ -z "$BUILD" ]] && BUILD="$(conf_get eglantine_build)"
 if [[ -z "$BUILD" && -r "$BUILD_FILE" ]]; then
     BUILD="$(tr -d '[:space:]' < "$BUILD_FILE")"
 fi
@@ -163,6 +170,24 @@ else
     warn "Python 3 or settings helper missing; ES per-game settings not applied."
 fi
 
+# ------------------------------------------------------------ controllers --
+# The controllers set up in Batocera, written into the emulator's config,
+# unless the game or system is set to keep the emulator's own (CONTROLLERS).
+PADS="$(conf_get switch2_controllers)"
+if [[ "$PADS" == emulator ]]; then
+    log "Controllers: the emulator's own setup (CONTROLLERS is set to keep it)."
+elif [[ "$BUILD" == fritchii && ! -f "$FRITCHII_CONFIG" ]]; then
+    log "Controllers: Fritchii has no config file yet; set up after its first run."
+elif [[ -n "$PYTHON" && -f "$PADS_HELPER" ]]; then
+    env "${SETTINGS_ENV[@]}" "$PYTHON" "$PADS_HELPER" "$ROM_INPUT"
+    case $? in
+        # the mapping uses EmulationStation's button numbers, which SDL gives without HIDAPI
+        0) export SDL_JOYSTICK_HIDAPI=0 ;;
+        3) ;;
+        *) warn "Controller setup failed; continuing with the emulator's own." ;;
+    esac
+fi
+
 # ------------------------------------------------------------ runtime env --
 # AppImages need FUSE; fall back to extract-and-run when it is unavailable.
 if [[ ! -e /dev/fuse ]] || { ! command -v fusermount >/dev/null 2>&1 && ! command -v fusermount3 >/dev/null 2>&1; }; then
@@ -170,7 +195,15 @@ if [[ ! -e /dev/fuse ]] || { ! command -v fusermount >/dev/null 2>&1 && ! comman
     export APPIMAGE_EXTRACT_AND_RUN=1
 fi
 
-"$EMULATOR" -f "$GAME_PATH"
+# In a process group of its own, so the exit hotkey (switch2-launch.py stop)
+# ends the emulator and everything the AppImage started.
+setsid "$EMULATOR" -f "$GAME_PATH" &
+GAME_PID=$!
+[[ -n "${SWITCH2_RUN:-}" ]] && printf '{"pid": %d, "stopped": false}\n' "$GAME_PID" > "$SWITCH2_RUN" 2>/dev/null
+trap 'kill -TERM -- "-$GAME_PID" 2>/dev/null' TERM INT
+wait "$GAME_PID"
 STATUS=$?
+# wait returns early when a signal arrives; then wait for the game itself
+while kill -0 "$GAME_PID" 2>/dev/null; do wait "$GAME_PID"; STATUS=$?; done
 log "Emulator exited with status $STATUS"
 exit "$STATUS"
