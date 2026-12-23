@@ -137,6 +137,11 @@ whether an update is waiting, and how many games have no artwork yet.
 - **Update everything**: the add-on, then every installed emulator build (see [Updating](#updating)).
 - **Check this computer**: the compatibility check.
 - **Show the last game log**: the end of `switch2-launch.log`.
+- **Send a log to the developer** (also a button on the game log): sends your logs and this computer's details as
+  an issue on this repo, through the same relay as the artwork, so no GitHub account is needed. You see everything
+  before it's sent; logins, tokens and addresses are blanked first, because the issue is public. This is for problems
+  with the add-on itself: installing, updating, Switch 2 Manager, artwork, the menus, or a game that doesn't start at
+  all. Problems inside a game (crashes, speed, graphics) are up to the emulator and go on its own GitHub page.
 - **Settings**: artwork sites and logins, combined picture style, default emulator, emulator updates when a game
   starts, and window style (system, dark or light).
 

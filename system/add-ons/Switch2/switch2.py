@@ -12,12 +12,14 @@ import contextlib
 import fcntl
 import fnmatch
 import glob
+import json
 import os
 import re
 import shutil
 import struct
 import subprocess
 import sys
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -39,8 +41,8 @@ SELECTED = HOME / "selected-emulator"
 
 GAME_SUFFIXES = (".sw2", ".nsp", ".xci", ".nup")
 MEDIA_DIRS = {"images", "videos", "manuals"}
-# The relay that hands out the private artwork repository (rmach89/switch2artwork), shared with PS5 on Batocera.
-# ARTWORK_RELAY in switch2.conf overrides it.
+# The relay that hands out the private artwork repository (rmach89/switch2artwork) and turns sent logs into issues,
+# shared with PS5 on Batocera. ARTWORK_RELAY and LOG_RELAY in switch2.conf override it.
 ARTWORK_RELAY = "https://ps5bato-log-relay.rmachnowski2000.workers.dev/"
 DEFAULT_MIX = "Nintendo Switch 2"
 
@@ -93,6 +95,11 @@ def set_conf(key, value, path=CONF):
 
 def artwork_relay():
     return read_conf().get("ARTWORK_RELAY", ARTWORK_RELAY).strip()
+
+
+def log_relay():
+    """The relay that turns a sent log into an issue on the add-on's repository (LOG_RELAY in switch2.conf)."""
+    return read_conf().get("LOG_RELAY", ARTWORK_RELAY).strip()
 
 
 def scraper_settings():
@@ -530,6 +537,87 @@ def remake_mixes(name):
                 count += 1
         write_gamelist(root)
     return count
+
+
+# ---------------------------------------------------------------------- logs
+
+def hide_private(text):
+    """Blanks logins and other personal details, as a sent log becomes a public issue."""
+    settings = scraper_settings()
+    for key in ("SS_DEVID", "SS_DEVPASSWORD", "SS_USER", "SS_PASSWORD", "IGDB_ID", "IGDB_SECRET", "TGDB_KEY",
+                "SGDB_KEY", "RAWG_KEY", "GB_KEY", "MOBY_KEY"):
+        value = settings.get(key)
+        if value and len(value) >= 3:
+            text = text.replace(value, "[hidden]")
+    text = re.sub(r"github_pat_\w+|gh[opsu]_\w{20,}", "[hidden]", text)
+    text = re.sub(r"\b(?!127\.0\.0\.1\b)(?:\d{1,3}\.){3}\d{1,3}\b", "[address]", text)
+    text = re.sub(r"\b(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}\b", "[address]", text)
+    text = re.sub(r"[\w.+-]+@[\w-]+\.[\w.-]+", "[email]", text)
+    return re.sub(r"(?i)((?:token|password|passwd|secret|apikey|api_key|key)\s*[=:]\s*)\S+", r"\1[hidden]", text)
+
+
+def tail(path, limit):
+    with open(path, "rb") as file:
+        file.seek(max(0, path.stat().st_size - limit))
+        text = file.read().decode("utf-8", "replace")
+    return text if path.stat().st_size <= limit else "[earlier lines left out]\n" + text.split("\n", 1)[-1]
+
+
+def log_report(check_text=""):
+    """What a sent log holds: {"system": text, "logs": [{"name", "text"}]}, with private details blanked."""
+    lines = []
+    with contextlib.suppress(OSError):
+        lines.append("Batocera " + Path("/usr/share/batocera/batocera.version").read_text().strip())
+    with contextlib.suppress(OSError):
+        model = re.search(r"model name\s*:\s*(.+)", Path("/proc/cpuinfo").read_text())
+        if model:
+            lines.append("CPU " + model.group(1).strip())
+    with contextlib.suppress(OSError, subprocess.SubprocessError):
+        graphics = subprocess.run(["lspci", "-mm"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+                                  timeout=10).stdout
+        lines += ["Graphics " + line.split('" "', 2)[-1].strip('"') for line in graphics.splitlines()
+                  if '"VGA' in line or '"3D' in line or '"Display' in line]
+    with contextlib.suppress(OSError):
+        lines.append("Switch 2 for Batocera " + " ".join((HOME / "addon-version").read_text().split()[:2]))
+    lines.append(f"Default emulator: {BUILDS.get(default_build(), default_build())}")
+    with contextlib.suppress(OSError, ValueError, AttributeError):
+        builds = json.loads((HOME / "update-info.json").read_text()).get("builds", {})
+        lines += [f"{BUILDS.get(build, build)}: {info.get('tag', '?')}" for build, info in builds.items()
+                  if build in installed_builds()]
+    if check_text:
+        lines += ["", re.sub(r"\x1b\[[0-9;]*m", "", check_text).strip()]
+    logs = []
+    for name, limit in (("switch2-launch.log", 30000), ("es_launch_stderr.log", 6000),
+                        ("es_launch_stdout.log", 6000)):
+        with contextlib.suppress(OSError):
+            if (LOGS / name).is_file():
+                logs.append({"name": name, "text": hide_private(tail(LOGS / name, limit))})
+    with contextlib.suppress(OSError):
+        if (HOME / "update.log").is_file():
+            logs.append({"name": "update.log", "text": hide_private(tail(HOME / "update.log", 6000))})
+    return {"system": hide_private("\n".join(lines)), "logs": logs}
+
+
+def send_log(summary, what, report):
+    """Sends a log to the relay, which makes it an issue on the add-on's repository. Returns (number, address)."""
+    relay = log_relay()
+    if not relay.startswith("https://"):
+        raise AddonError("Sending logs is not set up yet.")
+    body = json.dumps({"summary": summary, "what": hide_private(what), **report}).encode()
+    request = urllib.request.Request(relay, data=body, method="POST", headers={
+        "Content-Type": "application/json", "X-Switch2-Batocera": "log-1", "User-Agent": "switch2bato"})
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            answer = json.load(response)
+    except urllib.error.HTTPError as error:
+        try:
+            message = json.load(error).get("error")
+        except (ValueError, OSError, AttributeError):
+            message = None
+        raise AddonError(message or f"The log was not taken (error {error.code}).") from None
+    except (OSError, ValueError):
+        raise AddonError("The log could not be sent. Check the internet connection.") from None
+    return answer.get("number"), answer.get("url", "")
 
 
 # ---------------------------------------------------------------------- main

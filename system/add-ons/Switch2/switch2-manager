@@ -728,12 +728,60 @@ def check():
 
 def show_log():
     if not LAUNCH_LOG.is_file():
-        show("No log yet", "The log is written when you start a Switch 2 game.")
+        if ask("No game log yet", "The log is written when you start a Switch 2 game. You can still send the "
+               "developer your other logs and this computer's details.", "Send to the developer"):
+            send_log()
         return
     with open(LAUNCH_LOG, "rb") as file:
         file.seek(max(0, LAUNCH_LOG.stat().st_size - 200_000))
         text = file.read().decode(errors="replace")
-    yad("--text-info", "--tail", "--wrap", "--width=1000", "--height=640", "--button=Close:0", text=text)
+    code, _ = yad("--text-info", "--tail", "--wrap", "--width=1000", "--height=640",
+                  "--button=Send to the developer:2", "--button=Close:0", text=text)
+    if code == 2:
+        send_log()
+
+
+def send_log():
+    """Our own window for sending the logs to the developer, as an issue on the add-on's repository."""
+    if not switch2.log_relay().startswith("https://"):
+        show("Not set up yet", "Sending logs is not set up yet in this version.")
+        return
+    code, answer = yad("--form", "--width=740", "--height=500", "--separator=\t",
+                       "--text=<b>Send your logs to the developer</b>\n\n"
+                       "<b>Problems inside a game can't be fixed here.</b> A game that crashes, runs slowly or looks\n"
+                       "wrong is up to the emulator itself (Eglantine, Lichii, Orchid, PokeDinner or Fritchii): report\n"
+                       "it on that emulator's own GitHub page. Send a log for problems with this add-on: installing,\n"
+                       "updating, Switch 2 Manager, artwork, the menus, or a game that doesn't start at all.\n\n"
+                       "Tell what happened, and which game. The title is a few words,\n"
+                       "for example: Mario Kart World doesn't start from EmulationStation.",
+                       "--field=Title", "",
+                       "--field=What happened:TXT", "", "--button=Cancel:1", "--button=Next:0")
+    if code != 0:
+        return
+    summary, _, what = answer.partition("\t")
+    what = what.rstrip("\t").replace("\\n", "\n")
+    if not summary.strip():
+        show("Nothing was sent", "Give the log a short title.")
+        return
+    script = switch2.HOME / "Eglantine-Compatibility-Check.sh"
+    check_text = working("Collecting the logs", lambda window: subprocess.run(
+        ["bash", str(script)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace",
+        timeout=120, check=False).stdout if script.is_file() else "")
+    report = switch2.log_report(check_text or "")
+    preview = [f"Title: {summary.strip()}", "", "What happened:", switch2.hide_private(what.strip()), "",
+               "This computer:", report["system"]]
+    for log in report["logs"]:
+        preview += ["", f"===== {log['name']} =====", log["text"]]
+    code, _ = yad("--text-info", "--wrap", "--width=1000", "--height=640", "--button=Cancel:1",
+                  "--button=Send:0", "--text=<b>This is everything that will be sent.</b> It becomes a public "
+                  "issue on GitHub, where anyone can read it.\nLogins, tokens and addresses have been replaced with "
+                  "[hidden] and [address].", text="\n".join(preview))
+    if code != 0:
+        return
+    result = working("Sending the log", lambda window: switch2.send_log(summary.strip(), what.strip(), report))
+    if result is not None:
+        number, url = result
+        show("Sent", f"Thank you. Your log is issue #{number}:\n{url}")
 
 
 def default_build():
@@ -774,6 +822,7 @@ ACTIONS = {
     "Update everything": update,
     "Check this computer": check,
     "Show the last game log": show_log,
+    "Send a log to the developer": send_log,
     "Settings": settings,
 }
 
