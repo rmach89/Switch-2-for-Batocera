@@ -75,6 +75,8 @@ Builds are downloaded from those official release pages by the installer, never 
 - Batocera on **x86_64** or **aarch64** with **glibc 2.39 or newer**. Both emulators' AppImages need it. Check with `getconf GNU_LIBC_VERSION` in the Batocera terminal. The add-on only detects glibc; it never changes system libraries.
 - A Vulkan GPU (8 GB+ VRAM recommended) and 16 GB of RAM recommended.
 - Your own game dumps, keys and firmware.
+- Switch 2 Manager uses `yad` for its windows and Python's Pillow for pictures; both come with Batocera
+  (**Check this computer** says if either is missing).
 
 ## Quick install (one command)
 
@@ -361,6 +363,62 @@ It asks before deleting the downloaded emulators and your Switch 2 options. It n
 - The automatic controller setup is written from Batocera's button numbers and hasn't been tried on every controller yet; if a button is wrong, set **Controllers** to *Keep the emulator's own* and map it in the emulator's window.
 - Theme artwork follows each theme's own Switch (or Wii U, Wii, GameCube, N64) pictures; a theme with none of those gets only the logo and background placed by folder name.
 - The game fixes and Joy-Con 2 and microphone settings are Lichii's (the frame-rate modes other than 60 FPS also work in Eglantine); other builds ignore them.
+- Made for Batocera. Hippos Linux (built on Batocera's EmulationStation) isn't supported yet.
+
+## Command line
+
+Everything the windows do can also be run in Batocera's terminal (F1 > Applications > xterm, or SSH):
+
+```sh
+A=/userdata/system/add-ons/Switch2
+python3 $A/switch2.py scrape [game ...]        # artwork for the games named, or for every game without any
+python3 $A/switch2.py games                    # list the games with the title IDs found in them
+python3 $A/switch2.py unscraped                # how many games have no artwork yet
+python3 $A/switch2.py link-saves               # move saves to /userdata/saves/switch2 and link them
+python3 $A/switch2.py theme-art [--remove]     # add Switch 2 artwork to every theme (or take it away)
+python3 $A/switch2-launch.py stop              # end the running game (what Hotkey + Start does)
+bash    $A/Update-Switch2.sh                   # update the add-on and the emulators (asks in the terminal)
+bash    $A/Eglantine-Compatibility-Check.sh    # the computer check
+python3 $A/Switch2-Updater.py --check          # which emulator builds have updates
+```
+
+`install.sh` takes options after `bash -s --`: `--only pgo,lichii_pgo` or `--all` install without menus,
+`--no-download` installs only the scripts, `--update` updates the add-on and keeps settings and emulators, and
+`--check` exits 10 when a newer add-on version is out.
+
+## Settings files
+
+Switch 2 Manager writes these for you; they are plain text if you want to look.
+
+| File in `/userdata/system/add-ons/Switch2/` | What's in it |
+|---|---|
+| `updater.conf` | emulator builds: `channel` (stable or nightly, also per emulator), `lichii_tag`, `auto_update`, the release pages to use |
+| `scraper.conf` | artwork sites and their order, your logins for them, combined picture style, which pictures to keep |
+| `switch2.conf` | `WINDOW_THEME` (system, dark, light); `BATOCERA_LAUNCHER=no` to start games without Batocera's launcher; `SDL_...` or `QT_...` lines are passed to the emulator; `ARTWORK_RELAY` and `LOG_RELAY` to use another relay |
+| `selected-emulator` | the default build when EmulationStation has none set |
+
+Game and system options chosen in EmulationStation live in Batocera's own `/userdata/system/batocera.conf`
+(`switch2.emulator`, `switch2.core`, `switch2["Game.sw2"].eglantine_resolution=...`).
+
+## The relay and the artwork collection
+
+The add-on's own artwork and the send-log button both go through one small Cloudflare Worker, the relay that
+[PS5 on Batocera](https://github.com/rmach89/ps5bato) also uses (`relay/worker.js` there). It holds the GitHub token,
+so nobody using the add-on needs a login, and nothing secret is in this repo.
+
+- **Artwork**: the relay reads the private repo `rmach89/switch2artwork` and serves it at `/switch2/artwork/`, only to
+  requests from the add-on. Changes there reach everyone within about ten minutes.
+- **Logs**: logs sent from Switch 2 Manager become issues on this repo, at most 5 a day per computer.
+
+**Adding artwork** to the collection: one folder per game, named after its title (`Mario Kart World`) or its
+16-digit title ID (`0100F4C01A1E6000`), holding any of `box.png`, `boxback.jpg`, `box3d.png`, `logo.png`,
+`fanart.jpg`, `screenshot.jpg` (more as `screenshot-2.jpg`), `titleshot.png`, `disc.png` (the game card) and
+`video.mp4`. PNG, JPG and WebP all work. The collection's own README has the details.
+
+**Setting up the relay** (maintainer): deploy `relay/worker.js` from PS5 on Batocera as a Cloudflare Worker with a
+fine-grained GitHub token (secret `GITHUB_TOKEN`) that has **Issues: Read and write** on this repo and
+**Contents: Read-only** on `switch2artwork`, and optionally a KV namespace bound as `LIMITS` for the daily log limit. `SWITCH2_REPOSITORY` and
+`SWITCH2_ARTWORK_REPOSITORY` change where Switch 2 logs and artwork come from. After changing the worker, redeploy it.
 
 ## Files
 
@@ -378,3 +436,16 @@ system/add-ons/Switch2/                     launcher, updater, settings helper, 
 system/configs/emulationstation/            Switch 2 system and per-game options
 system/services/switch2                     boot service (symlinks only)
 ```
+
+## Credits and legal
+
+- The emulators are the work of their own developers: [Eglantine](https://github.com/Eglantine-Community/Eglantine),
+  [Lichii](https://github.com/zortos293/Lichii), [Orchid](https://github.com/MythosOfs/Orchid),
+  [Fritchii](https://github.com/Frizti/Fritchii) and PokeDinner, all descended from Eden. This add-on only downloads
+  their official releases and starts them; it contains no emulator code.
+- Switch 2 Manager's artwork scraper, windows, theme artwork and Batocera launcher plug-in are ported from
+  [PS5 on Batocera](https://github.com/rmach89/ps5bato). Artwork details from RAWG: [rawg.io](https://rawg.io).
+- The files ported from PS5 on Batocera (Switch 2 Manager, the scraper, theme artwork, the launcher plug-ins) are
+  GPL-2.0-or-later, as marked at the top of each.
+- Not affiliated with or endorsed by Nintendo. Nintendo Switch 2 is a trademark of Nintendo. No games, keys or
+  firmware are included or linked; use only what you dumped from a console you own.
