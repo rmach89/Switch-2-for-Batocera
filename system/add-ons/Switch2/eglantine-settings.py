@@ -54,7 +54,43 @@ OPTIONS = {
     "eglantine_multicore": ("Core", "use_multi_core"),
     "eglantine_use_speed_limit": ("Core", "use_speed_limit"),
     "eglantine_speed_limit": ("Core", "speed_limit"),
+    # Lichii only (other builds ignore the key)
+    "eglantine_oot_aa": ("Renderer", "oot_anti_aliasing"),
 }
+
+# ES options that set several emulator keys at once: option -> {ES value: {(section, key): value}}.
+# Each key is restored on its own when the option goes back to default.
+_MKW = ("mkw_60fps", "mkw_30fps", "mkw_dynamic_fps")
+_HYRULE = ("hyrule_dynamic_fps", "hyrule_30fps")
+COMPOSITE = {
+    # Mario Kart World's frame rate (60 FPS is Lichii's; 30 FPS and Dynamic are in Eglantine too)
+    "eglantine_mkw_fps": {
+        mode: {("Renderer", key): "true" if key == on else "false" for key in _MKW}
+        for mode, on in (("60", "mkw_60fps"), ("30", "mkw_30fps"), ("dynamic", "mkw_dynamic_fps"),
+                         ("off", None))},
+    # Hyrule Warriors: Age of Imprisonment: 30 FPS while 60 can't be held, or always
+    "eglantine_hyrule_fps": {
+        mode: {("Renderer", key): "true" if key == on else "false" for key in _HYRULE}
+        for mode, on in (("dynamic", "hyrule_dynamic_fps"), ("30", "hyrule_30fps"), ("off", None))},
+}
+
+
+def entries():
+    """(state name, section, key) for every emulator key the ES options can set."""
+    found = [(option, section, key) for option, (section, key) in OPTIONS.items()]
+    for option, modes in COMPOSITE.items():
+        keys = sorted({place for values in modes.values() for place in values})
+        found += [(f"{option}:{key}", section, key) for section, key in keys]
+    return found
+
+
+def wanted_values(chosen):
+    """{state name: value} for what ES asks for."""
+    values = {option: value for option, value in chosen.items() if option in OPTIONS}
+    for option, modes in COMPOSITE.items():
+        for (section, key), value in modes.get(chosen.get(option, ""), {}).items():
+            values[f"{option}:{key}"] = value
+    return values
 
 
 def es_settings(game):
@@ -79,7 +115,8 @@ def es_settings(game):
     except OSError:
         pass
     merged = {**system, **per_game}
-    return {k: v.strip() for k, v in merged.items() if k in OPTIONS and v.strip() not in ("", "auto", "default")}
+    return {k: v.strip() for k, v in merged.items()
+            if (k in OPTIONS or k in COMPOSITE) and v.strip() not in ("", "auto", "default")}
 
 
 class QtIni:
@@ -153,7 +190,7 @@ class QtIni:
 
 def main():
     game = sys.argv[1] if len(sys.argv) > 1 else ""
-    wanted = es_settings(game) if game else {}
+    wanted = wanted_values(es_settings(game)) if game else {}
     try:
         with open(STATE_FILE, encoding="utf-8") as f:
             state = json.load(f)
@@ -162,7 +199,7 @@ def main():
 
     ini = QtIni(QT_CONFIG)
     changed = False
-    for option, (section, key) in OPTIONS.items():
+    for option, section, key in entries():
         cur = ini.get(section, key)
         cur_value = cur[0] if cur else None
         saved = state.get(option)

@@ -5,7 +5,8 @@
 """switch2.py scrape [game ...]     get artwork and details (all games without artwork when none are named)
 switch2.py games                  list the Switch 2 games and their title IDs
 switch2.py unscraped              how many games have no artwork yet
-switch2.py link-saves [build ...]  keep the emulators' saves in /userdata/saves/switch2"""
+switch2.py link-saves [build ...]  keep the emulators' saves in /userdata/saves/switch2
+switch2.py theme-art [--remove]    add Switch 2 artwork to every installed theme (or take it away)"""
 
 from __future__ import annotations
 
@@ -163,6 +164,57 @@ def installed_builds():
 
 def auto_update():
     return read_conf(UPDATER_CONF).get("auto_update", "0") == "1"
+
+
+# the projects whose builds the updater downloads, and what they are called in the windows
+PROJECTS = {"eglantine": "Eglantine", "lichii": "Lichii", "orchid": "Orchid", "fritchii": "Fritchii",
+            "pokedinner": "PokeDinner"}
+
+
+def build_channel(project):
+    """stable or nightly for a project, as the updater reads it."""
+    conf = read_conf(UPDATER_CONF)
+    value = conf.get(f"channel_{project}", conf.get("channel", "nightly")).lower()
+    return "stable" if value == "stable" else "nightly"
+
+
+def set_build_channels(channels):
+    for project, value in channels.items():
+        set_conf(f"channel_{project}", value, UPDATER_CONF)
+
+
+# --------------------------------------------------- emulator's own settings
+
+def emulator_configs():
+    """The emulators' qt-config.ini files: Eden's (Eglantine, Lichii, Orchid, PokeDinner) and Fritchii's, when
+    Fritchii has made one."""
+    eden = USERDATA / "system/.config/eden/qt-config.ini"
+    fritchii = USERDATA / "system/.config/fritchii/qt-config.ini"
+    return [eden] + ([fritchii] if fritchii.is_file() else [])
+
+
+def _qt_ini():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("eglantine_settings", HOME / "eglantine-settings.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.QtIni
+
+
+def emulator_value(section, key, default=""):
+    """A setting as the emulator keeps it (Eden's config), or default."""
+    found = _qt_ini()(str(emulator_configs()[0])).get(section, key)
+    return found[0] if found else default
+
+
+def set_emulator_values(values):
+    """Writes {(section, key): value} into every emulator's own config, as if set in its window."""
+    QtIni = _qt_ini()
+    for path in emulator_configs():
+        ini = QtIni(str(path))
+        for (section, key), value in values.items():
+            ini.set(section, key, value, "false")
+        ini.save()
 
 
 # --------------------------------------------------------------------- games
@@ -541,6 +593,65 @@ def remake_mixes(name):
     return count
 
 
+# -------------------------------------------------------------- theme art
+
+THEME_ART = HOME / "theme-art"  # the pictures made for each theme; the themes link to them
+ROOT = Path(os.environ.get("SWITCH2_ROOT", "/"))
+
+
+def theme_folders():
+    """{folder: name} for every installed EmulationStation theme."""
+    found = {}
+    for parent in (ROOT / "usr/share/emulationstation/themes", USERDATA / "themes", ES_CONFIG / "themes"):
+        if parent.is_dir():
+            for theme in sorted(parent.iterdir()):
+                if theme.is_dir() and not theme.name.startswith("."):
+                    found[theme.resolve()] = theme.name
+    return found
+
+
+def add_theme_art(report=None):
+    """Adds Switch 2 artwork to every installed theme where it has art for the Switch (or Wii U, Wii,
+    GameCube, N64) and none for Switch 2. Returns {theme: files added}."""
+    import switch2_themes
+    art, results = switch2_themes.Art(HOME), {}
+    for theme, name in theme_folders().items():
+        if report:
+            report.check()
+            report.message(f"Adding Switch 2 artwork to {name}")
+        try:
+            results[name] = switch2_themes.install(theme, art, THEME_ART / name)
+        except (OSError, ValueError) as error:
+            print(f"{name}: {error}", file=sys.stderr)
+    return results
+
+
+def remove_theme_art():
+    import switch2_themes
+    for theme, name in theme_folders().items():
+        with contextlib.suppress(OSError, ValueError):
+            switch2_themes.uninstall(theme, THEME_ART / name)
+    shutil.rmtree(THEME_ART, ignore_errors=True)
+
+
+# ------------------------------------------------------- emulator bug reports
+
+def bug_reports():
+    """The emulators' own bug reports (Lichii's Help > Report a Bug, Ctrl+F12), newest first: [(path, emulator)]."""
+    found = []
+    for family, emulator in (("eden", "Lichii"), ("fritchii", "Fritchii")):
+        folder = USERDATA / "system/.local/share" / family / "log/bug-reports"
+        found += [(path, emulator) for path in folder.glob("*.zip")] if folder.is_dir() else []
+    return sorted(found, key=lambda item: item[0].stat().st_mtime, reverse=True)
+
+
+# where each emulator takes reports about problems inside a game
+EMULATOR_ISSUES = {"Eglantine": "https://github.com/Eglantine-Community/Eglantine/issues",
+                   "Lichii": "https://github.com/zortos293/Lichii/issues",
+                   "Orchid": "https://github.com/MythosOfs/Orchid/issues",
+                   "Fritchii": "https://github.com/Frizti/Fritchii/issues"}
+
+
 # --------------------------------------------------------------------- saves
 
 SAVES = USERDATA / "saves/switch2"
@@ -696,6 +807,13 @@ def send_log(summary, what, report):
 
 def main(arguments):
     command = arguments[0] if arguments else ""
+    if command == "theme-art":
+        if arguments[1:2] == ["--remove"]:
+            remove_theme_art()
+            return 0
+        for name, count in add_theme_art().items():
+            print(f"{name}: {count} files added" if count else f"{name}: nothing to add")
+        return 0
     if command == "link-saves":
         for build in arguments[1:] or ("standard", "fritchii"):
             try:

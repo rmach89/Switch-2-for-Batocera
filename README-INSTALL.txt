@@ -61,12 +61,26 @@ Non-interactive install:
   bash Install-Eglantine-Batocera-Compatibility.sh [--no-download] [--only pgo,lichii_pgo]
 
 GAMES
-Put games in /userdata/roms/switch2/ as either
-- a folder named "Game Name.sw2" holding the extracted game
-  (base/exefs/main and optionally updates/<version>/exefs/main), or
-- a .nsp, .xci or .nup file.
-For .sw2 folders the newest update is launched; set GAME VERSION to
-"Base game" in the game's options to launch the base instead.
+Put games in /userdata/roms/switch2/ as a .nsp, .xci or .nup file, or as a
+folder ending in .sw2 holding the extracted game:
+
+  Mario Kart World.sw2/
+    base/
+      exefs/main          the program that starts (plus main.npdm, sdk...)
+      romfs/              the game's data
+      control.nacp        optional: name, title ID, age rating
+    updates/
+      1.1.0/exefs/main    each update laid out like base/
+      1.1.0/romfs/
+
+The newest update starts by default; set GAME VERSION to "Base game" in the
+game's options to start base/ instead. A folder with exefs/ and romfs/
+straight inside it (Game.sw2/exefs/main) works too.
+
+THEME ARTWORK
+Every theme gets Switch 2 artwork drawn in its own style wherever it has art
+for the Switch (or Wii U, Wii, GameCube, N64), at every boot. After adding a
+theme: Switch 2 Manager > Add Switch 2 artwork to my themes.
 
 CHOOSING A BUILD AND SETTINGS
 - Per game: open the game's options menu in the game list > Advanced game

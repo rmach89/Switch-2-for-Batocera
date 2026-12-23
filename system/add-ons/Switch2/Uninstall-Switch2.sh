@@ -61,6 +61,8 @@ main() {
     echo "[Uninstall] Removing EmulationStation system and options..."
     rm -f "$ES/es_systems_switch2.cfg" "$ES/es_features_switch2.cfg"
 
+    echo "[Uninstall] Removing the Switch 2 artwork made for your themes..."
+    USERDATA="$USERDATA" python3 "$DEST/switch2.py" theme-art --remove 2>/dev/null || true
     echo "[Uninstall] Removing F1 menu shortcuts, theme logo link and boot service..."
     # The service's own "stop" removes the symlinks it made in /usr/share.
     if [[ -f "$SERVICES/switch2" ]]; then

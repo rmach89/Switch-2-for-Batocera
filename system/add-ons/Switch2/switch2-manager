@@ -755,7 +755,11 @@ def send_log():
                        "Tell what happened, and which game. The title is a few words,\n"
                        "for example: Mario Kart World doesn't start from EmulationStation.",
                        "--field=Title", "",
-                       "--field=What happened:TXT", "", "--button=Cancel:1", "--button=Next:0")
+                       "--field=What happened:TXT", "", "--button=Cancel:1",
+                       "--button=Emulator bug reports:2", "--button=Next:0")
+    if code == 2:
+        emulator_bug_reports()
+        return
     if code != 0:
         return
     summary, _, what = answer.partition("\t")
@@ -782,6 +786,83 @@ def send_log():
     if result is not None:
         number, url = result
         show("Sent", f"Thank you. Your log is issue #{number}:\n{url}")
+
+
+def emulator_builds():
+    """Stable or nightly builds, project by project."""
+    projects = switch2.PROJECTS
+    fields, values = [], []
+    for project, name in projects.items():
+        fields.append(f"--field={name}:CB")
+        current = switch2.build_channel(project)
+        values.append("!".join(("^" if value == current else "") + label
+                               for label, value in (("Nightly (newest)", "nightly"), ("Stable", "stable"))))
+    code, answer = yad("--form", "--width=640", "--separator=\t", "--text=<b>Emulator builds</b>\n\n"
+                       "Nightly takes each emulator's newest build, daily builds included. Stable takes only its\n"
+                       "releases (such as Eglantine v0.1.0, or Lichii's versioned releases), and the newest build\n"
+                       "while there is none for Linux yet. Update everything switches to the chosen builds.",
+                       *fields, *values, "--button=Cancel:1", "--button=Save:0")
+    if code != 0:
+        return
+    chosen = answer.split("\t")
+    switch2.set_build_channels({project: "stable" if label.startswith("Stable") else "nightly"
+                                for project, label in zip(projects, chosen) if label})
+
+
+def controllers_and_microphone():
+    """Emulator settings for all games: Switch 2 Joy-Con direct (Lichii) and the microphone's volume."""
+    joycon = switch2.emulator_value("Controls", "enable_joycon2link_direct", "false") == "true"
+    try:
+        volume = int(switch2.emulator_value("Controls", "microphone_volume", "100"))
+    except ValueError:
+        volume = 100
+    code, answer = yad("--form", "--width=640", "--separator=\t", "--text=<b>Controllers and microphone</b>\n\n"
+                       "For every game. Switch 2 Joy-Con direct (Lichii) connects Switch 2 Joy-Cons by itself, with\n"
+                       "Join and Split controls; set CONTROLS > CONTROLLERS to the emulator's own in EmulationStation\n"
+                       "when you use them. The microphone is for games that use the Switch 2's (Lichii).",
+                       "--field=Switch 2 Joy-Con direct (Lichii):CHK", "TRUE" if joycon else "FALSE",
+                       "--field=Microphone volume (%):NUM", f"{volume}!0..200!5",
+                       "--button=Cancel:1", "--button=Save:0")
+    if code != 0:
+        return
+    parts = answer.split("\t")
+    if len(parts) < 2:
+        return
+    try:
+        new_volume = str(max(0, min(200, int(float(parts[1].replace(",", "."))))))
+    except ValueError:
+        new_volume = str(volume)
+    switch2.set_emulator_values({("Controls", "enable_joycon2link_direct"): "true" if parts[0] == "TRUE" else "false",
+                                 ("Controls", "microphone_volume"): new_volume})
+
+
+def emulator_bug_reports():
+    """The emulators' own bug reports, for problems inside a game, and where to send them."""
+    reports = switch2.bug_reports()
+    lines = ["Problems inside a game (crashes, speed, graphics) go to the emulator's own GitHub page.", "",
+             "Lichii makes a full bug report itself: during the game press Ctrl+F12, or Help > Report a Bug in",
+             "its window. It writes one zip with the logs, settings, a screenshot and the frame, ready to attach.",
+             ""]
+    if reports:
+        lines.append("Bug reports on this Batocera, newest first:")
+        lines += [f"  {path}  ({emulator}, {time.strftime('%d %b %Y %H:%M', time.localtime(path.stat().st_mtime))})"
+                  for path, emulator in reports[:10]]
+        lines.append("")
+        lines.append("Copy one from there (F1 > Files) and attach it to an issue on the emulator's page.")
+    else:
+        lines.append("No emulator bug reports here yet.")
+    lines += ["", "Where to report:"] + [f"  {name}: {url}" for name, url in switch2.EMULATOR_ISSUES.items()]
+    yad("--text-info", "--wrap", "--width=900", "--height=520", "--button=Close:0",
+        "--text=<b>Emulator bug reports</b>", text="\n".join(lines))
+
+
+def theme_art():
+    result = working("Adding Switch 2 artwork to your themes", switch2.add_theme_art)
+    if result is None:
+        return
+    switch2.refresh_game_list()
+    show("Themes are ready", "\n".join(f"{name}: " + (f"{count} files added" if count else "nothing to add")
+                                       for name, count in result.items()) or "No themes found.")
 
 
 def default_build():
@@ -812,6 +893,8 @@ def emulator_updates():
 SETTINGS = {
     "Artwork sites and logins": scraper_accounts,
     "Combined picture style": mix_style,
+    "Emulator builds (stable or nightly)": emulator_builds,
+    "Controllers and microphone": controllers_and_microphone,
     "Default emulator": default_build,
     "Emulator updates when a game starts": emulator_updates,
     "Window style": window_style,
@@ -823,6 +906,7 @@ ACTIONS = {
     "Check this computer": check,
     "Show the last game log": show_log,
     "Send a log to the developer": send_log,
+    "Add Switch 2 artwork to my themes": theme_art,
     "Settings": settings,
 }
 

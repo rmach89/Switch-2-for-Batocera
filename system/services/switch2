@@ -129,6 +129,12 @@ case "${1:-start}" in
             [[ -L "$l" && ! -e "$l" ]] && rm -f "$l"
         done
         place_theme_art
+        # Switch 2 pictures for every spot a theme has Switch (or Wii U, Wii, GameCube, N64) art, in the
+        # background, so the boot is not held up; the made pictures are kept, so later boots only relink.
+        if [[ -f "$USERDATA/system/add-ons/Switch2/switch2.py" && -z "${SWITCH2_NO_THEME_ART:-}" ]]; then
+            ( USERDATA="$USERDATA" nice python3 "$USERDATA/system/add-ons/Switch2/switch2.py" theme-art \
+                >/dev/null 2>&1 & )
+        fi
         ;;
     stop)
         for l in "$APPS_SYS"/switch2-*.desktop; do ours "$l" && rm -f "$l"; done

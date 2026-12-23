@@ -107,6 +107,13 @@ ORCHID_REPOS = [r.strip() for r in CONF.get(
 FRITCHII_REPOS = [r.strip() for r in CONF.get(
     "fritchii_repos", "Frizti/Fritchii").split(",") if r.strip()]
 LICHII_TAG = arg_value("--lichii-tag", CONF.get("lichii_tag", "latest"))
+
+
+def channel(source):
+    """stable: only releases not marked as pre-releases (Eglantine's v0.1.0, Lichii's versioned releases);
+    nightly: the newest build, daily ones included. channel_<source>= in updater.conf, else channel=."""
+    value = CONF.get(f"channel_{source}", CONF.get("channel", "nightly")).strip().lower()
+    return "stable" if value == "stable" else "nightly"
 POKEDINNER_API = CONF.get(
     "pokedinner_api",
     "https://git.eden-emu.dev/api/v1/repos/Franseven/PokeDinner-a-Eglantine-Fork/releases?limit=30")
@@ -192,11 +199,22 @@ def github_releases(repo, tag=None):
     return rels
 
 
-def find_github_asset(repos, asset_name, tag=None):
+def find_github_asset(repos, asset_name, tag=None, stable=False):
     """First (release, asset) across repos whose asset matches.
 
     asset_name is an exact file name, or a compiled regex for builds that put
-    a version in the file name."""
+    a version in the file name. stable: skip pre-releases, and fall back to the
+    newest build when no stable release has the file."""
+    if stable and (not tag or tag == "latest"):
+        try:
+            return find_github_asset_in(repos, asset_name, tag, only_stable=True)
+        except LookupError:
+            log("  no stable release has a Linux build yet; using the newest build")
+    return find_github_asset_in(repos, asset_name, tag)
+
+
+def find_github_asset_in(repos, asset_name, tag=None, only_stable=False):
+    """See find_github_asset."""
     def matches(name):
         if hasattr(asset_name, "match"):
             return bool(asset_name.match(name or ""))
@@ -205,6 +223,8 @@ def find_github_asset(repos, asset_name, tag=None):
     for repo in repos:
         try:
             for rel in github_releases(repo, tag):
+                if only_stable and rel.get("prerelease"):
+                    continue
                 for a in rel.get("assets", []):
                     if matches(a.get("name")):
                         return repo, rel, a
@@ -218,11 +238,14 @@ def find_github_asset(repos, asset_name, tag=None):
     raise LookupError(f"no release has {label}" + (f" ({last_error})" if last_error else ""))
 
 
-def find_pokedinner_asset():
+def find_pokedinner_asset(stable=False):
     rels = get_json(POKEDINNER_API, "application/json")
     if isinstance(rels, dict):
         rels = rels.get("releases", [])
     rels.sort(key=lambda r: r.get("published_at") or r.get("created_at") or "", reverse=True)
+    if stable and any(not r.get("prerelease") for r in rels):
+        # stable releases first; pre-releases stay as the fallback
+        rels = [r for r in rels if not r.get("prerelease")] + [r for r in rels if r.get("prerelease")]
     for rel in rels:
         for a in rel.get("assets", []):
             n = a.get("name", "").lower()
@@ -238,15 +261,16 @@ def find_pokedinner_asset():
 
 def resolve(kind):
     _, source, asset_name = BUILDS[kind]
+    stable = channel(source) == "stable"
     if source == "eglantine":
-        return find_github_asset(EGLANTINE_REPOS, asset_name)
+        return find_github_asset(EGLANTINE_REPOS, asset_name, stable=stable)
     if source == "lichii":
-        return find_github_asset(LICHII_REPOS, asset_name, LICHII_TAG)
+        return find_github_asset(LICHII_REPOS, asset_name, LICHII_TAG, stable=stable)
     if source == "orchid":
-        return find_github_asset(ORCHID_REPOS, asset_name)
+        return find_github_asset(ORCHID_REPOS, asset_name, stable=stable)
     if source == "fritchii":
-        return find_github_asset(FRITCHII_REPOS, asset_name)
-    return find_pokedinner_asset()
+        return find_github_asset(FRITCHII_REPOS, asset_name, stable=stable)
+    return find_pokedinner_asset(stable)
 
 
 # ------------------------------------------------------------ download ----

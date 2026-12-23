@@ -141,7 +141,7 @@ bash Install-Eglantine-Batocera-Compatibility.sh [--no-download] [--only pgo,lic
 
 ### Boot service
 
-Batocera rebuilds `/usr/share` at every boot. A small service, `/userdata/system/services/switch2`, symlinks the F1 shortcuts and the Switch 2 logo and background back into place at startup. Where a theme ships its own Switch 2 logo or background (Carbon does), the add-on's is used instead: built-in themes get theirs back from the system at the next boot after uninstalling, and in themes under `/userdata/themes` the original is kept as `*.switch2-orig` and restored on uninstall. It only creates links to files in `/userdata`, never copies into the system and never uses `batocera-save-overlay`. If the shortcuts or logo are missing after a reboot, turn on **switch2** in *Main menu > System settings > Services*.
+Batocera rebuilds `/usr/share` at every boot. A small service, `/userdata/system/services/switch2`, symlinks the F1 shortcuts and the Switch 2 logo and background back into place at startup, then relinks the [theme artwork](#theme-artwork) in the background. Where a theme ships its own Switch 2 logo or background (Carbon does), the add-on's is used instead: built-in themes get theirs back from the system at the next boot after uninstalling, and in themes under `/userdata/themes` the original is kept as `*.switch2-orig` and restored on uninstall. It only creates links to files in `/userdata`, never copies into the system and never uses `batocera-save-overlay`. If the shortcuts or logo are missing after a reboot, turn on **switch2** in *Main menu > System settings > Services*.
 
 ## Switch 2 Manager
 
@@ -159,8 +159,14 @@ whether an update is waiting, and how many games have no artwork yet.
   before it's sent; logins, tokens and addresses are blanked first, because the issue is public. This is for problems
   with the add-on itself: installing, updating, Switch 2 Manager, artwork, the menus, or a game that doesn't start at
   all. Problems inside a game (crashes, speed, graphics) are up to the emulator and go on its own GitHub page.
-- **Settings**: artwork sites and logins, combined picture style, default emulator, emulator updates when a game
-  starts, and window style (system, dark or light).
+- **Add Switch 2 artwork to my themes**: see [Theme artwork](#theme-artwork); use it after installing a new theme.
+- **Settings**: artwork sites and logins, combined picture style, default emulator, **emulator builds** (stable or
+  nightly, per emulator), **controllers and microphone** (Switch 2 Joy-Con direct and microphone volume, both
+  Lichii), emulator updates when a game starts, and window style (system, dark or light).
+
+The send-log window also has an **Emulator bug reports** button. Lichii makes its own full report for problems
+inside a game (Ctrl+F12 during the game, or *Help > Report a Bug*: one zip with logs, settings, a screenshot and
+the frame); the button lists those zips and where each emulator takes reports.
 
 ## Artwork
 
@@ -199,12 +205,43 @@ that has none.
 
 ## Games
 
-Put games in `/userdata/roms/switch2/` as:
+Put games in `/userdata/roms/switch2/`. Supported:
 
-- a folder named `Game Name.sw2` holding the extracted game (`base/exefs/main`, plus optional `updates/<version>/exefs/main`), or
-- a `.nsp`, `.xci` or `.nup` file.
+| What | Name | Notes |
+|---|---|---|
+| Game folder | `Game Name.sw2` | an extracted game (see below); the folder itself must end in `.sw2` |
+| Nintendo Submission Package | `Game Name.nsp` | one file |
+| Game card dump | `Game Name.xci` | one file |
+| Switch 2 package | `Game Name.nup` | one file |
 
-For `.sw2` folders the newest update launches by default; set **GAME VERSION** to *Base game* to launch the base instead.
+Upper-case extensions (`.NSP`, `.XCI`...) work too. A title ID in square brackets in a file name, such as
+`Mario Kart World [0100F4C01A1E6000].nsp`, helps the artwork scraper find the right game.
+
+**Game folders** (`.sw2`) still launch this way: the add-on finds the game's `exefs/main` inside the folder and
+starts the emulator with it. A folder can hold the base game and its updates:
+
+```
+/userdata/roms/switch2/
+└── Mario Kart World.sw2/
+    ├── base/                     the game as released
+    │   ├── exefs/
+    │   │   ├── main              the program: this is what starts
+    │   │   ├── main.npdm         the program's details (title ID)
+    │   │   ├── rtld, sdk, subsdk0 ...
+    │   ├── romfs/                the game's data
+    │   └── control.nacp          optional: name, title ID and age rating (artwork, Kid mode)
+    └── updates/
+        ├── 1.1.0/
+        │   ├── exefs/main ...    an update, laid out like base/
+        │   └── romfs/
+        └── 1.2.0/ ...
+```
+
+- The **newest update** starts by default (the highest version folder under `updates/`). Set the game's **GAME
+  VERSION** option to *Base game* to start `base/` instead.
+- A folder without `base/` and `updates/` works too, with `exefs/` and `romfs/` straight inside it
+  (`Game Name.sw2/exefs/main`).
+- The emulators' own game lists don't show `.sw2` folders by themselves; start them from EmulationStation.
 
 ## In EmulationStation
 
@@ -225,6 +262,7 @@ A game's choice from an earlier version (its EMULATOR BUILD option) still counts
 | Graphics | graphics API, resolution, VSync, upscaling filter, FSR sharpness, anti-aliasing, aspect ratio, frame generation |
 | Advanced graphics | GPU and DMA accuracy, asynchronous shaders, disk shader cache, anisotropic filtering, ASTC, VRAM, video decoding, frame pacing, extended dynamic state |
 | CPU | CPU accuracy, multicore, speed limit |
+| Game fixes | Mario Kart World frame rate (60 FPS with Lichii, dynamic 30-60, or 30), Hyrule Warriors: Age of Imprisonment frame rate, Ocarina of Time anti-aliasing (Lichii) |
 | Controls | controller setup (automatic or the emulator's own), controller type (Pro Controller or Dual Joy-Cons) |
 | Batocera's own | power mode, CPU cores (fast cores only), TDP, platform profile, video mode |
 
@@ -254,6 +292,15 @@ there, so games and the emulator windows find them as before. Saves already in a
 time; where both places had the same save, the one in `/userdata/saves` stays and the emulator's copy is kept beside
 it in a `-kept-` folder. A save folder you linked elsewhere yourself is left as it is.
 
+<a id="theme-artwork"></a>**Theme artwork.** Every installed theme gets Switch 2 artwork in its own style, as PS5 on Batocera does for
+PS5. Wherever a theme has art for the Switch, or failing that for another Nintendo console every theme has (Wii U,
+Wii, GameCube, N64), the add-on draws the Switch 2 version in the same size and format: logos (light or dark to
+match), consoles, controllers, backgrounds, and whole per-system folders with their layout files. On top of that, the
+boot service puts the Switch 2 logo and background into theme folders named `logos` and `background`. This runs at
+every boot in the background, so a theme you add is covered after the next restart, or straight away with **Switch 2
+Manager > Add Switch 2 artwork to my themes**. The pictures are kept in `/userdata/system/add-ons/Switch2/theme-art`
+and linked into the themes; uninstalling takes them away again.
+
 **Kid mode.** Getting artwork also marks each game for EmulationStation's Kid mode from its own age rating
 (10 or younger), unless you've set it yourself.
 
@@ -274,9 +321,15 @@ python3 /userdata/system/add-ons/Switch2/Switch2-Updater.py --update
 
 Each build updates on its own, so one failing doesn't block the others. Downloads are checked (size, file type, and SHA-256 when GitHub publishes it) before anything is replaced, and the previous build is kept in `update-backups/`.
 
+**Stable or nightly.** Each emulator can follow its newest builds (nightly, the default, daily builds included) or only
+its releases (stable, such as Eglantine v0.1.0 or Lichii's versioned releases). Choose in **Switch 2 Manager >
+Settings > Emulator builds**; the next Update everything switches to them. While an emulator has no stable Linux
+release yet (Fritchii publishes only pre-releases), stable takes its newest build.
+
 Settings live in `/userdata/system/add-ons/Switch2/updater.conf`:
 
 ```ini
+channel=nightly       # or stable; channel_eglantine=, channel_lichii=... for one emulator
 lichii_tag=latest     # or pin a release, e.g. build-228
 auto_update=0         # 1 = check the launched build once a day at game start
 ```
@@ -306,7 +359,8 @@ It asks before deleting the downloaded emulators and your Switch 2 options. It n
 - Tested in a simulated Batocera layout, not yet on real hardware: in particular Batocera's launcher taking the add-on's plug-in (built the same way as PS5 on Batocera's) and the automatic controller mapping.
 - Fritchii's config folder is assumed to be `~/.config/fritchii` (its data folder is `~/.local/share/fritchii`); if ES settings don't reach Fritchii, that path is the thing to check.
 - The automatic controller setup is written from Batocera's button numbers and hasn't been tried on every controller yet; if a button is wrong, set **Controllers** to *Keep the emulator's own* and map it in the emulator's window.
-- The Switch 2 logo goes into theme folders named `logos` or `logo` (and variants like `logos-white`), and the background into folders named `background` or `backgrounds`. Themes that keep them elsewhere, or only accept `.svg` logos, won't show them.
+- Theme artwork follows each theme's own Switch (or Wii U, Wii, GameCube, N64) pictures; a theme with none of those gets only the logo and background placed by folder name.
+- The game fixes and Joy-Con 2 and microphone settings are Lichii's (the frame-rate modes other than 60 FPS also work in Eglantine); other builds ignore them.
 
 ## Files
 
@@ -319,7 +373,8 @@ system/add-ons/Switch2/                     launcher, updater, settings helper, 
                                             Switch 2 Manager (switch2-manager, switch2.py,
                                             scraper.py, mix.py, pad.py) and mix/ templates,
                                             game start (switch2-launch.py, Launch.sh,
-                                            switch2-pads.py, power.py) and launcher/ plug-ins
+                                            switch2-pads.py, power.py), launcher/ plug-ins,
+                                            theme artwork (switch2_themes.py, assets/theme/)
 system/configs/emulationstation/            Switch 2 system and per-game options
 system/services/switch2                     boot service (symlinks only)
 ```

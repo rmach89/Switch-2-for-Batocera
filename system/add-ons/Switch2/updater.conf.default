@@ -1,6 +1,14 @@
 # Switch 2 updater settings. The installer copies this to updater.conf the
 # first time only; your edits to updater.conf are never overwritten.
 
+# Which builds to download: nightly (the newest, daily builds included) or
+# stable (only releases not marked as pre-releases, such as Eglantine v0.1.0
+# or Lichii's versioned releases; the newest build when there is none yet).
+# channel= is for all; channel_eglantine, channel_lichii, channel_orchid,
+# channel_fritchii and channel_pokedinner override it for one. Switch 2
+# Manager > Settings > Emulator builds sets these.
+channel=nightly
+
 # Lichii release to use: "latest", or pin a tag such as build-228.
 lichii_tag=latest
 

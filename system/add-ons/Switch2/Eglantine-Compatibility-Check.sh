@@ -82,7 +82,7 @@ free_mb="$(df -Pm "$USERDATA" 2>/dev/null | awk 'NR==2{print $4}')"
 
 hdr "Add-on files"
 for f in Launch.sh Switch2-Updater.py Update-Switch2.sh eglantine-settings.py Eglantine-Compatibility-Check.sh updater.conf \
-         switch2-manager switch2.py scraper.py mix.py pad.py switch2-launch.py switch2-pads.py power.py \
+         switch2-manager switch2.py scraper.py mix.py pad.py switch2-launch.py switch2-pads.py power.py switch2_themes.py \
          launcher/switch2_batocera.py launcher/generators/switch2/switch2Generator.py; do
   [[ -f "$ADDON/$f" ]] && ok "$f" || fail "Missing: $ADDON/$f"
 done
