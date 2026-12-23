@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Switch 2 Update: updates the add-on itself from GitHub, then every
 # emulator build that is installed. Run from F1 > Applications > Switch 2
 # Manager > Update everything, the setup menu, or:  bash /userdata/system/add-ons/Switch2/Update-Switch2.sh

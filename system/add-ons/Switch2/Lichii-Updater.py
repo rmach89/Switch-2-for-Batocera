@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Compatibility wrapper: Lichii Standard/PGO via Switch2-Updater.py.
 
   (no args)       install Lichii builds that are missing

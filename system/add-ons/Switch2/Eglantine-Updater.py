@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Compatibility wrapper: Eglantine Standard/PGO/PokeDinner via Switch2-Updater.py.
 
   (no args)           update the three Eglantine builds

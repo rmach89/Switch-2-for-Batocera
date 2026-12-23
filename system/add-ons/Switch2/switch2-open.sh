@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Opens Eglantine or Lichii from the F1 menu, asking which build first.
 #   switch2-open.sh eglantine    Standard / PGO / PokeDinner / Orchid / Orchid PGO
 #   switch2-open.sh lichii       Standard / PGO / Fritchii

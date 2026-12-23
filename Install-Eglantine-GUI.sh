@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Switch 2 setup menu for Batocera (Eglantine / Lichii).
 # Uses dialog or whiptail when present, otherwise a plain text menu.
 # Run from the extracted package folder:  bash Install-Eglantine-GUI.sh

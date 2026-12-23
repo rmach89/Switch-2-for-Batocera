@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Switch 2 for Batocera - one-line installer.
 #
 #   curl -fsSL https://raw.githubusercontent.com/rmach89/Switch-2-for-Batocera/main/install.sh | bash
@@ -47,7 +48,7 @@ while (( $# )); do
         --download-only) MODE=none ;;
         --update)       MODE=update ;;
         --check)        MODE=check ;;
-        -h|--help)      sed -n '2,22p' "$0" 2>/dev/null || true; exit 0 ;;
+        -h|--help)      sed -n '3,23p' "$0" 2>/dev/null || true; exit 0 ;;
         *) fail "Unknown option: $1" ;;
     esac
     shift

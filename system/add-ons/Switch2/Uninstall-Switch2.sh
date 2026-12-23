@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Removes the Switch 2 (Eglantine / Lichii) add-on from Batocera.
 #
 # Always removed: add-on scripts, the ES system and options, F1 shortcuts,

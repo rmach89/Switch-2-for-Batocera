@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Switch 2 launcher for Batocera (Eglantine / PokeDinner / Orchid / Lichii /
 # Fritchii). switch2-launch.py runs it with the game (a .sw2 folder, or a
 # .nsp/.xci/.nup file) and SWITCH2_BUILD, SWITCH2_PLAYERS and SWITCH2_RUN set;

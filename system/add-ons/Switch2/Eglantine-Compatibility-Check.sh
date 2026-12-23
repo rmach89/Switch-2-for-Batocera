@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Read-only check of the Switch 2 setup. Changes nothing, launches nothing.
 # Exit status: 0 = no failures, 1 = at least one [FAIL].
 set -u

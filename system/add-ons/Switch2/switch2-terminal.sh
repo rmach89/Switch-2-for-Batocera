@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Opens a terminal window running a Switch 2 script. Used by the F1 menu
 # shortcuts.  Usage: switch2-terminal.sh <script> [args...]
 TITLE="Switch 2 Setup"

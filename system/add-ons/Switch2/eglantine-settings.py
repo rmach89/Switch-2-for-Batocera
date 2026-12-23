@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Apply the Switch 2 settings chosen in EmulationStation (per game or for
 the whole system) to Eglantine's qt-config.ini before a game starts.
 

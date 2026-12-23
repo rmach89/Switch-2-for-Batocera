@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Creates the F1 menu shortcuts: Eglantine, Lichii, Switch 2 Manager and
 # Switch 2 Uninstall,
 # each with its own bundled icon (assets/icon-*.png). Run by the installer and

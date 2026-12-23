@@ -445,7 +445,7 @@ system/services/switch2                     boot service (symlinks only)
   their official releases and starts them; it contains no emulator code.
 - Switch 2 Manager's artwork scraper, windows, theme artwork and Batocera launcher plug-in are ported from
   [PS5 on Batocera](https://github.com/rmach89/ps5bato). Artwork details from RAWG: [rawg.io](https://rawg.io).
-- The files ported from PS5 on Batocera (Switch 2 Manager, the scraper, theme artwork, the launcher plug-ins) are
-  GPL-2.0-or-later, as marked at the top of each.
+- Licensed under the GNU General Public License, version 2 or later (GPL-2.0-or-later), the same as PS5 on
+  Batocera: see [LICENSE](LICENSE). The combined picture templates and the theme artwork pictures are by rmach89.
 - Not affiliated with or endorsed by Nintendo. Nintendo Switch 2 is a trademark of Nintendo. No games, keys or
   firmware are included or linked; use only what you dumped from a console you own.

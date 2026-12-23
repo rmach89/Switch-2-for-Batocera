@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
 # Switch 2 (Eglantine / Lichii) installer for Batocera.
 #
 # Extract the package ZIP anywhere EXCEPT directly into /userdata (for example
