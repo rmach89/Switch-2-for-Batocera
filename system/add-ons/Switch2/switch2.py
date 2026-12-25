@@ -50,8 +50,49 @@ ARTWORK_RELAY = "https://ps5bato-log-relay.rmachnowski2000.workers.dev/"
 DEFAULT_MIX = "Nintendo Switch 2"
 
 BUILDS = {"standard": "Eglantine", "pgo": "Eglantine PGO", "pokedinner": "PokeDinner",
-          "orchid_standard": "Orchid", "orchid_pgo": "Orchid PGO", "lichii_standard": "Lichii",
-          "lichii_pgo": "Lichii PGO", "fritchii": "Fritchii"}
+          "orchid_standard": "Orchid", "orchid_pgo": "Orchid PGO", "eden_nx2": "Eden NX2",
+          "lichii_standard": "Lichii", "lichii_pgo": "Lichii PGO", "fritchii": "Fritchii",
+          "hortensia_standard": "Hortensia", "hortensia_pgo": "Hortensia PGO"}
+# each build's file in the add-on folder
+BUILD_FILES = {"standard": "eglantine_standard", "pgo": "eglantine_pgo", "pokedinner": "eglantine_pokedinner",
+               "orchid_standard": "orchid_standard", "orchid_pgo": "orchid_pgo", "eden_nx2": "eden_nx2",
+               "lichii_standard": "lichii_standard", "lichii_pgo": "lichii_pgo", "fritchii": "fritchii",
+               "hortensia_standard": "hortensia_standard", "hortensia_pgo": "hortensia_pgo"}
+# the Emulator each build is a Core of in EmulationStation: Lichii and its forks, and Eglantine and the rest
+LICHII_GROUP = {"lichii_standard", "lichii_pgo", "fritchii", "hortensia_standard", "hortensia_pgo"}
+# Each emulator's own data folder (~/.config/<name>, ~/.local/share/<name>, ~/.cache/<name>), from their source:
+# Eglantine and Lichii moved off Eden's "eden" folder (Lichii in build 150), and Orchid 0.12 uses "orchid" for new
+# installs. A build that finds only "eden" (an older build, or before its first start) is still using it.
+DATA_NAMES = {"standard": ("eglantine",), "pgo": ("eglantine",), "pokedinner": ("pokedinner", "eglantine"),
+              "orchid_standard": ("orchid",), "orchid_pgo": ("orchid",), "eden_nx2": ("eden-nx2",),
+              "lichii_standard": ("lichii",), "lichii_pgo": ("lichii",), "fritchii": ("fritchii",),
+              "hortensia_standard": ("hortensia",), "hortensia_pgo": ("hortensia",)}
+# builds that never used Eden's folder
+NO_EDEN_FOLDER = {"fritchii", "eden_nx2", "hortensia_standard", "hortensia_pgo"}
+CONFIG_ROOT = USERDATA / "system/.config"
+DATA_ROOT = USERDATA / "system/.local/share"
+CACHE_ROOT = USERDATA / "system/.cache"
+
+
+def data_folder(build):
+    """The name of the folder this build keeps its settings, keys, saves and caches in."""
+    names = DATA_NAMES.get(build, ("eglantine",))
+    for name in names:
+        if (CONFIG_ROOT / name).is_dir() or (DATA_ROOT / name).is_dir():
+            return name
+    if build not in NO_EDEN_FOLDER and ((CONFIG_ROOT / "eden").is_dir() or (DATA_ROOT / "eden").is_dir()):
+        return "eden"
+    return names[0]
+
+
+def qt_config(build):
+    return CONFIG_ROOT / data_folder(build) / "qt-config.ini"
+
+
+def all_data_folders():
+    """Every emulator data folder there is, each once."""
+    names = ["eden"] + [name for names in DATA_NAMES.values() for name in names]
+    return [name for name in dict.fromkeys(names) if (CONFIG_ROOT / name).is_dir() or (DATA_ROOT / name).is_dir()]
 
 
 class AddonError(Exception):
@@ -149,7 +190,7 @@ def default_build():
 
 def set_default_build(build):
     """Makes build the system's Emulator choice in EmulationStation, and the add-on's default."""
-    set_batocera_value("emulator", "lichii" if build.startswith("lichii") or build == "fritchii" else "eglantine")
+    set_batocera_value("emulator", "lichii" if build in LICHII_GROUP else "eglantine")
     set_batocera_value("core", build)
     if batocera_value("eglantine_build"):
         set_batocera_value("eglantine_build", "")  # the older option would otherwise still win
@@ -157,10 +198,7 @@ def set_default_build(build):
 
 
 def installed_builds():
-    names = {"standard": "eglantine_standard", "pgo": "eglantine_pgo", "pokedinner": "eglantine_pokedinner",
-             "orchid_standard": "orchid_standard", "orchid_pgo": "orchid_pgo", "lichii_standard": "lichii_standard",
-             "lichii_pgo": "lichii_pgo", "fritchii": "fritchii"}
-    return [build for build, file in names.items() if (HOME / f"{file}.AppImage").is_file()]
+    return [build for build, file in BUILD_FILES.items() if (HOME / f"{file}.AppImage").is_file()]
 
 
 def auto_update():
@@ -169,7 +207,7 @@ def auto_update():
 
 # the projects whose builds the updater downloads, and what they are called in the windows
 PROJECTS = {"eglantine": "Eglantine", "lichii": "Lichii", "orchid": "Orchid", "fritchii": "Fritchii",
-            "pokedinner": "PokeDinner"}
+            "pokedinner": "PokeDinner", "edennx2": "Eden NX2", "hortensia": "Hortensia"}
 
 
 def build_channel(project):
@@ -187,11 +225,11 @@ def set_build_channels(channels):
 # --------------------------------------------------- emulator's own settings
 
 def emulator_configs():
-    """The emulators' qt-config.ini files: Eden's (Eglantine, Lichii, Orchid, PokeDinner) and Fritchii's, when
-    Fritchii has made one."""
-    eden = USERDATA / "system/.config/eden/qt-config.ini"
-    fritchii = USERDATA / "system/.config/fritchii/qt-config.ini"
-    return [eden] + ([fritchii] if fritchii.is_file() else [])
+    """The qt-config.ini file of every installed build that has made one, each once; the default build's first."""
+    builds = [default_build()] + installed_builds()
+    found = [qt_config(build) for build in builds]
+    found = [path for path in dict.fromkeys(found) if path.is_file()]
+    return found or [qt_config(default_build())]
 
 
 def _qt_ini():
@@ -635,13 +673,78 @@ def remove_theme_art():
     shutil.rmtree(THEME_ART, ignore_errors=True)
 
 
+# ------------------------------------------------------------ shader caches
+
+# the graphics drivers' own caches, shared with every other program and emulator
+DRIVER_CACHES = ("mesa_shader_cache", "mesa_shader_cache_db", "nvidia", "radv_builtin_shaders")
+
+
+def folder_size(path):
+    total = 0
+    for root, _, files in os.walk(path):
+        for name in files:
+            with contextlib.suppress(OSError):
+                total += (Path(root) / name).lstat().st_size
+    return total
+
+
+def shader_caches():
+    """Every emulator's shader cache: {title ID: [folders]}, and "" for the shared files (all games)."""
+    found = {}
+    for name in all_data_folders():
+        for base in (CACHE_ROOT / name / "shader", DATA_ROOT / name / "shader"):
+            if not base.is_dir():
+                continue
+            for item in base.iterdir():
+                key = item.name.lower() if item.is_dir() and re.fullmatch(r"[0-9a-fA-F]{16}", item.name) else ""
+                found.setdefault(key, []).append(item)
+    return found
+
+
+def clear_shader_caches(title_ids=None, driver=False):
+    """Deletes the shader caches of these games (None: all), and the drivers' caches too if asked. They are
+    rebuilt as the games are played. Returns the bytes freed."""
+    freed = 0
+    for key, paths in shader_caches().items():
+        if title_ids is not None and key not in {t.lower() for t in title_ids}:
+            continue
+        for path in paths:
+            freed += folder_size(path) if path.is_dir() else path.lstat().st_size
+            if path.is_dir() and not path.is_symlink():
+                shutil.rmtree(path, ignore_errors=True)
+            else:
+                with contextlib.suppress(OSError):
+                    path.unlink()
+    if driver:
+        for name in DRIVER_CACHES:
+            path = CACHE_ROOT / name
+            if path.is_dir():
+                freed += folder_size(path)
+                shutil.rmtree(path, ignore_errors=True)
+    return freed
+
+
+# ------------------------------------------------- updates and DLC, not installed
+
+def external_content():
+    """Whether updates and DLC in the games folder are used for all games (ES system setting; on by default)."""
+    return batocera_value("eglantine_external_content") != "off"
+
+
+def set_external_content(on):
+    set_batocera_value("eglantine_external_content", "on" if on else "off")
+
+
 # ------------------------------------------------------- emulator bug reports
 
 def bug_reports():
     """The emulators' own bug reports (Lichii's Help > Report a Bug, Ctrl+F12), newest first: [(path, emulator)]."""
     found = []
-    for family, emulator in (("eden", "Lichii"), ("fritchii", "Fritchii")):
-        folder = USERDATA / "system/.local/share" / family / "log/bug-reports"
+    names = {"lichii": "Lichii", "eden": "Lichii", "fritchii": "Fritchii", "hortensia": "Hortensia",
+             "eden-nx2": "Eden NX2", "eglantine": "Eglantine", "orchid": "Orchid"}
+    for family in all_data_folders():
+        emulator = names.get(family, "Lichii")
+        folder = DATA_ROOT / family / "log/bug-reports"
         found += [(path, emulator) for path in folder.glob("*.zip")] if folder.is_dir() else []
     return sorted(found, key=lambda item: item[0].stat().st_mtime, reverse=True)
 
@@ -650,7 +753,9 @@ def bug_reports():
 EMULATOR_ISSUES = {"Eglantine": "https://github.com/Eglantine-Community/Eglantine/issues",
                    "Lichii": "https://github.com/zortos293/Lichii/issues",
                    "Orchid": "https://github.com/MythosOfs/Orchid/issues",
-                   "Fritchii": "https://github.com/Frizti/Fritchii/issues"}
+                   "Fritchii": "https://github.com/Frizti/Fritchii/issues",
+                   "Eden NX2": "https://github.com/eden-nx2/eden-nx2/issues",
+                   "Hortensia": "https://github.com/justr4mzi/hortensia/issues"}
 
 
 # --------------------------------------------------------------------- saves
@@ -659,15 +764,16 @@ SAVES = USERDATA / "saves/switch2"
 
 
 def save_family(build):
-    """Fritchii keeps its own data; Eglantine, Lichii, Orchid and PokeDinner share Eden's."""
+    """The folder in /userdata/saves/switch2 a build's saves are kept in: Fritchii's own, and one that every other
+    build shares (they all keep Eden's save format), so a game's saves follow it from one emulator to another."""
     return "fritchii" if "fritchii" in (build or "") else "eden"
 
 
-def emulator_save_dir(family):
+def emulator_save_dir(folder):
     """The emulator's own save folder: nand/user/save in its data folder, or in the NAND folder set in its
     window (qt-config.ini, Data Storage)."""
-    data = USERDATA / "system/.local/share" / family
-    config = USERDATA / "system/.config" / family / "qt-config.ini"
+    data = DATA_ROOT / folder
+    config = CONFIG_ROOT / folder / "qt-config.ini"
     nand = data / "nand"
     with contextlib.suppress(OSError):
         section = ""
@@ -702,7 +808,7 @@ def link_saves(build=""):
     """Keeps the emulator's saves in /userdata/saves/switch2/<eden|fritchii>: its own save folder becomes a link
     there, and saves already in it are moved over first. Returns what was done, for the log."""
     family = save_family(build)
-    own, target = emulator_save_dir(family), SAVES / family
+    own, target = emulator_save_dir(data_folder(build or "standard")), SAVES / family
     target.mkdir(parents=True, exist_ok=True)
     if own.is_symlink():
         if own.resolve() == target.resolve():
@@ -816,12 +922,23 @@ def main(arguments):
             print(f"{name}: {count} files added" if count else f"{name}: nothing to add")
         return 0
     if command == "link-saves":
-        for build in arguments[1:] or ("standard", "fritchii"):
+        for build in arguments[1:] or (installed_builds() or ["standard"]):
             try:
                 print(link_saves(build))
             except OSError as error:
                 print(f"saves: could not link ({error})", file=sys.stderr)
                 return 1
+        return 0
+    if command == "clear-shaders":
+        rest = arguments[1:]
+        driver = "--driver" in rest
+        ids = [a for a in rest if not a.startswith("--")]
+        freed = clear_shader_caches(ids or None, driver)
+        print(f"freed {freed / 1048576:.0f} MB")
+        return 0
+    if command in ("qt-config", "data-folder"):
+        build = arguments[1] if len(arguments) > 1 else default_build()
+        print(qt_config(build) if command == "qt-config" else data_folder(build))
         return 0
     if command == "games":
         for path in all_games():

@@ -9,7 +9,9 @@
 # Options:
 #   --no-download     install files only; skip emulator downloads
 #   --only LIST       download only these builds (comma separated):
-#                     standard,pgo,pokedinner,lichii_standard,lichii_pgo
+#                     standard,pgo,pokedinner,lichii_standard,lichii_pgo,
+#                     orchid_standard,orchid_pgo,fritchii, and on request
+#                     eden_nx2,hortensia_standard,hortensia_pgo
 #                     (see README before using)
 #
 # Exit codes: 0 ok, 1 install error, 2 installed but verification failed,

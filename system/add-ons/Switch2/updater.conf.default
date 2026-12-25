@@ -5,7 +5,8 @@
 # stable (only releases not marked as pre-releases, such as Eglantine v0.1.0
 # or Lichii's versioned releases; the newest build when there is none yet).
 # channel= is for all; channel_eglantine, channel_lichii, channel_orchid,
-# channel_fritchii and channel_pokedinner override it for one. Switch 2
+# channel_fritchii, channel_pokedinner, channel_edennx2 and channel_hortensia
+# override it for one. Switch 2
 # Manager > Settings > Emulator builds sets these.
 channel=nightly
 
@@ -17,6 +18,8 @@ eglantine_repos=Djihads80/Eglantine,Eglantine-Community/Eglantine
 lichii_repos=zortos293/Lichii
 orchid_repos=MythosOfs/Orchid
 fritchii_repos=Frizti/Fritchii
+edennx2_repos=eden-nx2/eden-nx2
+hortensia_repos=justr4mzi/hortensia
 
 # Check for emulator updates when a game starts (at most once a day).
 # Off by default: an update can download several hundred MB and would delay

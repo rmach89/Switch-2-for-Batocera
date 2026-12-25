@@ -1,8 +1,8 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Opens Eglantine or Lichii from the F1 menu, asking which build first.
-#   switch2-open.sh eglantine    Standard / PGO / PokeDinner / Orchid / Orchid PGO
-#   switch2-open.sh lichii       Standard / PGO / Fritchii
+#   switch2-open.sh eglantine    Standard / PGO / PokeDinner / Orchid / Orchid PGO / Eden NX2
+#   switch2-open.sh lichii       Standard / PGO / Fritchii / Hortensia / Hortensia PGO
 # Only installed builds are offered; with just one installed it opens directly.
 # Uses a zenity/yad window when available, otherwise a small terminal menu.
 set -u
@@ -12,11 +12,13 @@ MODE="${2:-}"
 
 case "$FAMILY" in
     eglantine) TITLE="Eglantine"
-               FILES=(eglantine_standard eglantine_pgo eglantine_pokedinner orchid_standard orchid_pgo)
-               LABELS=("Standard" "PGO (faster on most CPUs)" "PokeDinner" "Orchid (fork, AMD fixes)" "Orchid PGO") ;;
+               FILES=(eglantine_standard eglantine_pgo eglantine_pokedinner orchid_standard orchid_pgo eden_nx2)
+               LABELS=("Standard" "PGO (faster on most CPUs)" "PokeDinner" "Orchid (fork, AMD fixes)" "Orchid PGO"
+                       "Eden NX2 (own keys, mod store)") ;;
     lichii)    TITLE="Lichii"
-               FILES=(lichii_standard lichii_pgo fritchii)
-               LABELS=("Standard" "PGO (faster on most CPUs)" "Fritchii (fork, own keys and saves)") ;;
+               FILES=(lichii_standard lichii_pgo fritchii hortensia_standard hortensia_pgo)
+               LABELS=("Standard" "PGO (faster on most CPUs)" "Fritchii (fork, own keys and saves)"
+                       "Hortensia (forks merged, own keys)" "Hortensia PGO") ;;
     *) echo "Usage: $0 eglantine|lichii"; exit 2 ;;
 esac
 

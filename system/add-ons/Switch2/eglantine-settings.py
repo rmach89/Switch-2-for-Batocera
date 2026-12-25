@@ -16,9 +16,9 @@ import re
 import sys
 
 BATOCERA_CONF = os.environ.get("BATOCERA_CONF", "/userdata/system/batocera.conf")
-# Eglantine and Lichii both keep Eden's config folder and keys.
+# The build's own config (Launch.sh passes it: each emulator now keeps its own folder).
 QT_CONFIG = os.environ.get("EGLANTINE_QT_CONFIG", "/userdata/system/.config/eden/qt-config.ini")
-# One state file per config file (Fritchii keeps its own config).
+# One state file per config file.
 STATE_FILE = os.path.join(os.environ.get("EGLANTINE_ADDON_DIR", "/userdata/system/add-ons/Switch2"),
                           os.environ.get("SWITCH2_SETTINGS_STATE", "settings-state.json"))
 SYSTEM = "switch2"
@@ -57,7 +57,18 @@ OPTIONS = {
     "eglantine_speed_limit": ("Core", "speed_limit"),
     # Lichii only (other builds ignore the key)
     "eglantine_oot_aa": ("Renderer", "oot_anti_aliasing"),
+    # The computer's mouse as the Switch's USB mouse (every build)
+    "eglantine_usb_mouse": ("Controls", "mouse_enabled"),
+    # Lichii: the computer's mouse drives the Joy-Con 2 mouse whenever a game turns it on; these choose which
+    # Joy-Con it is (true: left) and the mouse button held for both-hands mode (0 back, 1 forward, 2 right)
+    "eglantine_joycon2_mouse_left": ("Controls", "joycon2_mouse_left"),
+    "eglantine_joycon2_both_hands": ("Controls", "joycon2_mouse_both_hands_button"),
 }
+# Updates and DLC from the games folder: added to the emulator's external content folders (scanned for .nsp, .nsz,
+# .xci and .xcz, subfolders too), so they work without installing them. On unless ES sets it off.
+EXTERNAL_OPTION = "eglantine_external_content"
+GAMES_FOLDER = os.environ.get("SWITCH2_ROMS", "/userdata/roms/switch2")
+EXTERNAL_KEY = "Paths\\external_content_dirs"
 
 # ES options that set several emulator keys at once: option -> {ES value: {(section, key): value}}.
 # Each key is restored on its own when the option goes back to default.
@@ -117,7 +128,7 @@ def es_settings(game):
         pass
     merged = {**system, **per_game}
     return {k: v.strip() for k, v in merged.items()
-            if (k in OPTIONS or k in COMPOSITE) and v.strip() not in ("", "auto", "default")}
+            if (k in OPTIONS or k in COMPOSITE or k == EXTERNAL_OPTION) and v.strip() not in ("", "auto", "default")}
 
 
 class QtIni:
@@ -189,9 +200,49 @@ class QtIni:
         os.replace(tmp, self.path)
 
 
+def external_folders(ini):
+    """The emulator's external content folders, in order."""
+    start, end = ini._section("UI")
+    if start is None:
+        return []
+    found = {}
+    pattern = re.compile(r"^" + re.escape(EXTERNAL_KEY) + r"\\(\d+)\\path=(.*)$")
+    for line in ini.lines[start + 1:end]:
+        m = pattern.match(line)
+        if m:
+            found[int(m.group(1))] = m.group(2).strip().strip('"')
+    return [found[i] for i in sorted(found) if found[i]]
+
+
+def set_external_folders(ini, folders):
+    start, end = ini._section("UI")
+    if start is None:
+        ini.lines += ["", "[UI]"]
+        start, end = len(ini.lines) - 1, len(ini.lines)
+    keep = [line for line in ini.lines[start + 1:end] if not line.startswith(EXTERNAL_KEY + "\\")]
+    lines = [f"{EXTERNAL_KEY}\\{i}\\path={folder}" for i, folder in enumerate(folders, 1)]
+    lines.append(f"{EXTERNAL_KEY}\\size={len(folders)}")
+    ini.lines[start + 1:end] = lines + keep
+
+
+def apply_external_content(ini, on):
+    """Adds or removes the games folder; other folders set in the emulator's window stay. True if changed."""
+    folders = external_folders(ini)
+    wanted = ([f for f in folders if f.rstrip("/") != GAMES_FOLDER] + [GAMES_FOLDER]) if on else \
+        [f for f in folders if f.rstrip("/") != GAMES_FOLDER]
+    if on and GAMES_FOLDER in [f.rstrip("/") for f in folders]:
+        return False
+    if wanted == folders:
+        return False
+    set_external_folders(ini, wanted)
+    print(f"[eglantine] updates and DLC from {GAMES_FOLDER}: {'on' if on else 'off'}")
+    return True
+
+
 def main():
     game = sys.argv[1] if len(sys.argv) > 1 else ""
-    wanted = wanted_values(es_settings(game)) if game else {}
+    chosen = es_settings(game) if game else {}
+    wanted = wanted_values(chosen)
     try:
         with open(STATE_FILE, encoding="utf-8") as f:
             state = json.load(f)
@@ -225,6 +276,8 @@ def main():
                 changed = True
             del state[option]
 
+    if game and apply_external_content(ini, chosen.get(EXTERNAL_OPTION, "on") != "off"):
+        changed = True
     if changed:
         ini.save()
     os.makedirs(os.path.dirname(STATE_FILE), exist_ok=True)

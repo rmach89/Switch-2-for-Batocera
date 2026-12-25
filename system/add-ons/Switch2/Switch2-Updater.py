@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """
 Switch 2 emulator updater for Batocera (Eglantine, Eglantine PGO, PokeDinner,
-Lichii, Lichii PGO, Orchid, Orchid PGO, Fritchii).
+Lichii, Lichii PGO, Orchid, Orchid PGO, Fritchii, Eden NX2, Hortensia, Hortensia PGO).
 
 Every build is installed under a stable filename in the add-on folder, so
 Launch.sh never needs editing after an update.
@@ -107,6 +107,10 @@ ORCHID_REPOS = [r.strip() for r in CONF.get(
     "orchid_repos", "MythosOfs/Orchid").split(",") if r.strip()]
 FRITCHII_REPOS = [r.strip() for r in CONF.get(
     "fritchii_repos", "Frizti/Fritchii").split(",") if r.strip()]
+EDENNX2_REPOS = [r.strip() for r in CONF.get(
+    "edennx2_repos", "eden-nx2/eden-nx2").split(",") if r.strip()]
+HORTENSIA_REPOS = [r.strip() for r in CONF.get(
+    "hortensia_repos", "justr4mzi/hortensia").split(",") if r.strip()]
 LICHII_TAG = arg_value("--lichii-tag", CONF.get("lichii_tag", "latest"))
 
 
@@ -135,10 +139,16 @@ BUILDS = {
     # Fritchii-v<version>-Linux-x86_64.AppImage
     "fritchii":        ("fritchii.AppImage",           "fritchii",
                         re.compile(rf"^Fritchii-.+-Linux-{ARCH}\.AppImage$", re.I)),
+    # Eden NX2 (Eden with Switch 2 support, continued from Eglantine and Lichii): one build per platform
+    "eden_nx2":        ("eden_nx2.AppImage",           "edennx2",   f"eden-linux-{ARCH}.AppImage"),
+    # Hortensia (Lichii with fixes from the other forks merged in)
+    "hortensia_standard": ("hortensia_standard.AppImage", "hortensia", f"hortensia-linux-{ARCH}.AppImage"),
+    "hortensia_pgo":   ("hortensia_pgo.AppImage",      "hortensia", f"hortensia-linux-{ARCH}-pgo.AppImage"),
 }
 # Builds that may not exist for every CPU, or not yet at all: a missing
 # release is reported as "not available yet" instead of an error.
-OPTIONAL_BUILDS = {"orchid_standard", "orchid_pgo", "fritchii"}
+ON_REQUEST = {"eden_nx2", "hortensia_standard", "hortensia_pgo"}
+OPTIONAL_BUILDS = {"orchid_standard", "orchid_pgo", "fritchii", "eden_nx2", "hortensia_standard", "hortensia_pgo"}
 
 
 def log(msg):
@@ -271,6 +281,10 @@ def resolve(kind):
         return find_github_asset(ORCHID_REPOS, asset_name, stable=stable)
     if source == "fritchii":
         return find_github_asset(FRITCHII_REPOS, asset_name, stable=stable)
+    if source == "edennx2":
+        return find_github_asset(EDENNX2_REPOS, asset_name, stable=stable)
+    if source == "hortensia":
+        return find_github_asset(HORTENSIA_REPOS, asset_name, stable=stable)
     return find_pokedinner_asset(stable)
 
 
@@ -394,7 +408,9 @@ def main():
         return 2
     force = "--force" in ARGS
     only = arg_value("--only")
-    kinds = [k.strip() for k in only.split(",")] if only else list(BUILDS)
+    # Eden NX2 and Hortensia come on request (--only, or picked in a menu), then update like the rest
+    kinds = [k.strip() for k in only.split(",")] if only else [
+        k for k in BUILDS if k not in ON_REQUEST or (ADDON_DIR / BUILDS[k][0]).is_file()]
     unknown = [k for k in kinds if k not in BUILDS]
     if unknown:
         err(f"unknown build(s): {', '.join(unknown)}; valid: {', '.join(BUILDS)}")

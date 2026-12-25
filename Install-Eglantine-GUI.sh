@@ -14,13 +14,16 @@ LOG="$ADDON/setup-menu.log"
 LAUNCH_LOG="/userdata/system/logs/switch2-launch.log"
 TITLE="Switch 2 Setup (Eglantine / Lichii)"
 
-BUILDS=(standard pgo pokedinner lichii_standard lichii_pgo orchid_standard orchid_pgo fritchii)
+BUILDS=(standard pgo pokedinner lichii_standard lichii_pgo orchid_standard orchid_pgo fritchii
+        eden_nx2 hortensia_standard hortensia_pgo)
 declare -A LABEL=([standard]="Eglantine Standard" [pgo]="Eglantine PGO" [pokedinner]="Eglantine PokeDinner"
                   [lichii_standard]="Lichii Standard" [lichii_pgo]="Lichii PGO"
-                  [orchid_standard]="Orchid" [orchid_pgo]="Orchid PGO" [fritchii]="Fritchii")
+                  [orchid_standard]="Orchid" [orchid_pgo]="Orchid PGO" [fritchii]="Fritchii"
+                  [eden_nx2]="Eden NX2" [hortensia_standard]="Hortensia" [hortensia_pgo]="Hortensia PGO")
 declare -A FILE=([standard]=eglantine_standard [pgo]=eglantine_pgo [pokedinner]=eglantine_pokedinner
                  [lichii_standard]=lichii_standard [lichii_pgo]=lichii_pgo
-                 [orchid_standard]=orchid_standard [orchid_pgo]=orchid_pgo [fritchii]=fritchii)
+                 [orchid_standard]=orchid_standard [orchid_pgo]=orchid_pgo [fritchii]=fritchii
+                 [eden_nx2]=eden_nx2 [hortensia_standard]=hortensia_standard [hortensia_pgo]=hortensia_pgo)
 
 if command -v dialog >/dev/null 2>&1; then UI=dialog
 elif command -v whiptail >/dev/null 2>&1; then UI=whiptail
@@ -83,7 +86,7 @@ current_default() {
 }
 set_default_build() {  # ES's own Emulator choice for the system, and the add-on's default
     local emulator=eglantine
-    case "$1" in lichii_*|fritchii) emulator=lichii ;; esac
+    case "$1" in lichii_*|fritchii|hortensia_*) emulator=lichii ;; esac
     set_conf switch2.emulator "$emulator"
     set_conf switch2.core "$1"
     # the older Emulator build option would otherwise still win
@@ -104,7 +107,7 @@ set_conf() {  # set_conf key value  (empty value removes)
 do_install() {
     ui_yesno "Install or repair the Switch 2 add-on?\n\nThis backs up your current scripts, installs the ES system and options, and downloads any missing emulator builds (several hundred MB).\n\nYour settings and installed builds are kept." || return
     local only=""
-    if ui_yesno "Download ALL eight builds?\n(Eglantine x3, Lichii x2, Orchid x2, Fritchii)\n\nChoose No to download only Eglantine PGO and Lichii PGO (recommended for most PCs)."; then
+    if ui_yesno "Download ALL eight main builds?\n(Eglantine x3, Lichii x2, Orchid x2, Fritchii; Eden NX2 and Hortensia are under Update emulators)\n\nChoose No to download only Eglantine PGO and Lichii PGO (recommended for most PCs)."; then
         only=""
     else
         only="pgo,lichii_pgo"
@@ -134,7 +137,10 @@ do_update() {
         standard  "${LABEL[standard]}" pgo "${LABEL[pgo]}" pokedinner "${LABEL[pokedinner]}" \
         lichii_standard "${LABEL[lichii_standard]}" lichii_pgo "${LABEL[lichii_pgo]}" \
         orchid_standard "${LABEL[orchid_standard]}" orchid_pgo "${LABEL[orchid_pgo]}" \
-        fritchii "${LABEL[fritchii]}") || return
+        fritchii "${LABEL[fritchii]}" \
+        eden_nx2 "${LABEL[eden_nx2]} (download or update)" \
+        hortensia_standard "${LABEL[hortensia_standard]} (download or update)" \
+        hortensia_pgo "${LABEL[hortensia_pgo]} (download or update)") || return
     case "$choice" in
         check) run_logged python3 "$UPDATER" --check ;;
         installed)

@@ -84,6 +84,9 @@ case "$BUILD" in
     orchid_standard|orchid) BUILD=orchid_standard; APP="orchid_standard.AppImage" ;;
     orchid_pgo)      APP="orchid_pgo.AppImage" ;;
     fritchii)        APP="fritchii.AppImage" ;;
+    eden_nx2|edennx2) BUILD=eden_nx2; APP="eden_nx2.AppImage" ;;
+    hortensia_standard|hortensia) BUILD=hortensia_standard; APP="hortensia_standard.AppImage" ;;
+    hortensia_pgo)   APP="hortensia_pgo.AppImage" ;;
     *) warn "Unknown build '$BUILD'; using Eglantine Standard."; BUILD=standard; APP="eglantine_standard.AppImage" ;;
 esac
 EMULATOR="$ADDON_DIR/$APP"
@@ -155,16 +158,24 @@ fi
 log "Launching: $GAME_PATH"
 
 # ------------------------------------------------- per-game ES settings --
-# Eglantine, PokeDinner, Lichii and Orchid share Eden's config folder.
-# Fritchii keeps its own (data in ~/.local/share/fritchii), so its settings
-# go to its own config file, and only once Fritchii has created that file.
-SETTINGS_ENV=()
-if [[ "$BUILD" == fritchii ]]; then
-    FRITCHII_CONFIG="${FRITCHII_QT_CONFIG:-/userdata/system/.config/fritchii/qt-config.ini}"
-    SETTINGS_ENV=(EGLANTINE_QT_CONFIG="$FRITCHII_CONFIG" SWITCH2_SETTINGS_STATE=settings-state-fritchii.json)
+# Each emulator keeps its own folder now (eglantine, lichii, orchid, fritchii,
+# eden-nx2, hortensia; older builds still use Eden's "eden"): switch2.py works
+# out which one this build uses. Settings go into its config file once the
+# emulator has made it, so a first start always gets the emulator's defaults.
+QT_CONFIG=""
+[[ -n "$PYTHON" ]] && QT_CONFIG="$("$PYTHON" "$ADDON_DIR/switch2.py" qt-config "$BUILD" 2>/dev/null)"
+[[ -z "$QT_CONFIG" ]] && QT_CONFIG="/userdata/system/.config/eden/qt-config.ini"
+FOLDER="$(basename "$(dirname "$QT_CONFIG")")"
+log "Emulator folder: $FOLDER ($QT_CONFIG)"
+SETTINGS_ENV=(EGLANTINE_QT_CONFIG="$QT_CONFIG" SWITCH2_SETTINGS_STATE="settings-state-$FOLDER.json")
+if [[ "$FOLDER" == eden && -n "$PYTHON" ]]; then
+    case "$BUILD" in
+        standard|pgo|lichii_standard|lichii_pgo)
+            log "This build moves to its own folder on its first start and may ask to import your Eden data (Bring your data along): choose Import to keep keys, saves and settings." ;;
+    esac
 fi
-if [[ "$BUILD" == fritchii && ! -f "$FRITCHII_CONFIG" ]]; then
-    log "Fritchii has no config file yet ($FRITCHII_CONFIG); ES settings apply after its first run."
+if [[ ! -f "$QT_CONFIG" ]]; then
+    log "$FOLDER has no config file yet ($QT_CONFIG); ES settings apply from the next start."
 elif [[ -n "$PYTHON" && -f "$SETTINGS_HELPER" ]]; then
     env "${SETTINGS_ENV[@]}" "$PYTHON" "$SETTINGS_HELPER" "$ROM_INPUT" || warn "Settings helper failed; continuing with emulator defaults."
 else
@@ -172,8 +183,8 @@ else
 fi
 
 # ------------------------------------------------------------------ saves --
-# The emulator's save folder is a link to /userdata/saves/switch2 (eden, or
-# fritchii for Fritchii), so saves stay with Batocera's other saves.
+# The emulator's save folder is a link to /userdata/saves/switch2 (eden, shared
+# by every build, or fritchii for Fritchii), so saves stay with Batocera's.
 if [[ -n "$PYTHON" ]]; then
     "$PYTHON" "$ADDON_DIR/switch2.py" link-saves "$BUILD" | sed 's/^/[Switch2] /' \
         || warn "Could not link the saves folder; saves stay in the emulator's own folder."
@@ -185,8 +196,8 @@ fi
 PADS="$(conf_get switch2_controllers)"
 if [[ "$PADS" == emulator ]]; then
     log "Controllers: the emulator's own setup (CONTROLLERS is set to keep it)."
-elif [[ "$BUILD" == fritchii && ! -f "$FRITCHII_CONFIG" ]]; then
-    log "Controllers: Fritchii has no config file yet; set up after its first run."
+elif [[ ! -f "$QT_CONFIG" ]]; then
+    log "Controllers: $FOLDER has no config file yet; set up from the next start."
 elif [[ -n "$PYTHON" && -f "$PADS_HELPER" ]]; then
     env "${SETTINGS_ENV[@]}" "$PYTHON" "$PADS_HELPER" "$ROM_INPUT"
     case $? in

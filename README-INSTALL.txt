@@ -1,11 +1,15 @@
 Nintendo Switch 2 for Batocera: Eglantine + Lichii
 ==================================================
 
-Adds a "Nintendo Switch 2" system to EmulationStation with eight emulator
+Adds a "Nintendo Switch 2" system to EmulationStation with eleven emulator
 builds you can pick per game: Eglantine Standard, Eglantine PGO, Eglantine
-PokeDinner, Lichii Standard, Lichii PGO, Orchid, Orchid PGO and Fritchii.
-Fritchii keeps its own data folder (~/.local/share/fritchii), so install your
-keys and firmware in it too (F1 > Lichii > Fritchii).
+PokeDinner, Lichii Standard, Lichii PGO, Orchid, Orchid PGO, Fritchii, and
+on request Eden NX2, Hortensia and Hortensia PGO (setup menu > Update
+emulators). Each emulator keeps its own folder for keys and firmware
+(~/.local/share/eglantine, lichii, orchid, fritchii, eden-nx2, hortensia),
+so install your keys and firmware in each one you use. Lichii and Eglantine
+used Eden's folder before: on their first start after updating they ask once
+to import it ("Bring your data along"); choose Import.
 
 REQUIREMENTS
 - Batocera on x86_64 or aarch64, with glibc 2.39 or newer. Both Eglantine
@@ -32,8 +36,8 @@ and video mode options apply. If a game doesn't start, EmulationStation
 shows why.
 
 After installing, the F1 file manager has four shortcuts under Applications:
-  Eglantine           asks Standard / PGO / PokeDinner / Orchid / Orchid PGO
-  Lichii              asks Standard / PGO / Fritchii
+  Eglantine           asks Standard / PGO / PokeDinner / Orchid / Orchid PGO / Eden NX2
+  Lichii              asks Standard / PGO / Fritchii / Hortensia / Hortensia PGO
   Switch 2 Manager    artwork, updates, computer check, logs, settings
   Switch 2 Uninstall  removes the add-on
 Only builds you have downloaded are offered; with one installed it opens
@@ -77,6 +81,11 @@ The newest update starts by default; set GAME VERSION to "Base game" in the
 game's options to start base/ instead. A folder with exefs/ and romfs/
 straight inside it (Game.sw2/exefs/main) works too.
 
+Update and DLC files (.nsp, .xci) can go anywhere in /userdata/roms/switch2,
+for example /userdata/roms/switch2/updates/. They work without installing
+them, unless UPDATES AND DLC is set to "Installed only" (in EmulationStation,
+or Switch 2 Manager > Settings > Updates and DLC).
+
 THEME ARTWORK
 Every theme gets Switch 2 artwork drawn in its own style wherever it has art
 for the Switch (or Wii U, Wii, GameCube, N64), at every boot. After adding a
@@ -92,13 +101,18 @@ CHOOSING A BUILD AND SETTINGS
 - CONTROLS > CONTROLLERS: "Automatic" uses the controllers set up in
   Batocera; "Keep the emulator's own" uses a mapping made in the emulator's
   window (needed for motion controls).
+- CONTROLS > mouse: the mouse as the console's USB mouse, and (Lichii) which
+  Joy-Con 2 it is in mouse-controlled games such as Metroid Prime 4.
 Options you leave on default use whatever is set in the emulator's own window.
-Eglantine, Lichii and Orchid share the same config folder, so settings carry
-over between them. Fritchii keeps its own.
+Every option is both in the system's settings (all games) and in each game's.
+
+SHADER CACHE
+If a game shows glitches or stutters badly after an emulator update:
+Switch 2 Manager > Clear shader cache, and pick the game.
 
 SAVES
-Saves are kept in /userdata/saves/switch2: eden/ for Eglantine, Lichii,
-Orchid and PokeDinner (they share one save folder), fritchii/ for Fritchii.
+Saves are kept in /userdata/saves/switch2: eden/ for every build except
+Fritchii (they share one save folder), fritchii/ for Fritchii.
 The emulators' own save folders are links there. Saves already in an
 emulator are moved over the first time; nothing is deleted.
 

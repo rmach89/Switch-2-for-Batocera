@@ -753,7 +753,8 @@ def send_log():
     code, answer = yad("--form", "--width=740", "--height=500", "--separator=\t",
                        "--text=<b>Send your logs to the developer</b>\n\n"
                        "<b>Problems inside a game can't be fixed here.</b> A game that crashes, runs slowly or looks\n"
-                       "wrong is up to the emulator itself (Eglantine, Lichii, Orchid, PokeDinner or Fritchii): report\n"
+                       "wrong is up to the emulator itself (Eglantine, Lichii, Orchid, PokeDinner, Fritchii, Eden NX2 or\n"
+                       "Hortensia): report\n"
                        "it on that emulator's own GitHub page. Send a log for problems with this add-on: installing,\n"
                        "updating, Switch 2 Manager, artwork, the menus, or a game that doesn't start at all.\n\n"
                        "Tell what happened, and which game. The title is a few words,\n"
@@ -894,11 +895,57 @@ def emulator_updates():
         switch2.set_conf("auto_update", "1" if answer.strip() == "TRUE" else "0", switch2.UPDATER_CONF)
 
 
+def shader_cache():
+    """Deletes shader caches, for games that show glitches or stutter after an emulator update."""
+    caches = switch2.shader_caches()
+    if not caches:
+        show("No shader caches", "No emulator has kept a shader cache yet. They are made as games are played.")
+        return
+    titles = {}
+    for game in switch2.all_games():
+        with contextlib.suppress(Exception):
+            title, title_id = switch2.game_details(game)
+            if title_id:
+                titles[title_id.lower()] = title
+    rows = []
+    for key, paths in sorted(caches.items(), key=lambda item: (item[0] == "", titles.get(item[0], item[0]))):
+        size = sum(switch2.folder_size(p) if p.is_dir() else p.stat().st_size for p in paths) / 1048576
+        name = "Files shared by all games" if key == "" else titles.get(key, f"Game {key.upper()}")
+        rows.append((f"{name}  ({size:.0f} MB)", key or "-"))
+    chosen = pick_games("Choose the shader caches to delete. Each is rebuilt the next time the game is played, so\n"
+                        "the first minutes stutter again. Do this after an emulator update if a game shows glitches.",
+                        rows, False)
+    if not chosen:
+        return
+    code, _ = yad("--width=620", "--button=Only the emulator's:1", "--button=Delete them too:0",
+                  "--text=<b>Graphics driver caches</b>\n\nAlso delete the graphics driver's own shader caches "
+                  "(Mesa or NVIDIA)?\nThey are shared with Batocera's other emulators, which then rebuild theirs "
+                  "too.\nOnly needed when deleting the emulator's caches was not enough.")
+    driver = code == 0
+    freed = working("Deleting shader caches", lambda window: switch2.clear_shader_caches(
+        ["" if key == "-" else key for key in chosen], driver))
+    if freed is not None:
+        show("Shader caches deleted", f"{freed / 1048576:.0f} MB freed. The caches are rebuilt as you play.")
+
+
+def updates_and_dlc():
+    on = switch2.external_content()
+    code, answer = yad("--form", "--width=640", "--separator=", "--text=<b>Updates and DLC</b>\n\n"
+                       f"When on, update and DLC files (.nsp, .xci) in {switch2.ROMS}, in any folder in it, work\n"
+                       "without installing them in the emulator. This is the same setting as UPDATES AND DLC in the\n"
+                       "Switch 2 system's settings in EmulationStation; a game's own setting there still wins.",
+                       "--field=Use updates and DLC from the games folder:CHK", "TRUE" if on else "FALSE",
+                       "--button=Cancel:1", "--button=Save:0")
+    if code == 0:
+        switch2.set_external_content(answer.strip() == "TRUE")
+
+
 SETTINGS = {
     "Artwork sites and logins": scraper_accounts,
     "Combined picture style": mix_style,
     "Emulator builds (stable or nightly)": emulator_builds,
     "Controllers and microphone": controllers_and_microphone,
+    "Updates and DLC": updates_and_dlc,
     "Default emulator": default_build,
     "Emulator updates when a game starts": emulator_updates,
     "Window style": window_style,
@@ -911,6 +958,7 @@ ACTIONS = {
     "Show the last game log": show_log,
     "Send a log to the developer": send_log,
     "Add Switch 2 artwork to my themes": theme_art,
+    "Clear shader cache": shader_cache,
     "Settings": settings,
 }
 

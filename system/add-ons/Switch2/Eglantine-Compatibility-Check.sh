@@ -7,7 +7,6 @@ USERDATA="${USERDATA:-/userdata}"
 ADDON="$USERDATA/system/add-ons/Switch2"
 ROM_DIR="$USERDATA/roms/switch2"
 ES_CFG="$USERDATA/system/configs/emulationstation"
-EDEN_DATA="$USERDATA/system/.local/share/eden"
 BATOCERA_CONF="$USERDATA/system/batocera.conf"
 PASS=0; WARN=0; FAIL=0
 ok()   { printf '[PASS] %s\n' "$*"; PASS=$((PASS+1)); }
@@ -50,9 +49,11 @@ elif command -v emulatorlauncher >/dev/null 2>&1; then ok "Batocera's launcher: 
 else warn "Batocera's launcher not found: games start directly, with the add-on's own exit hotkey and options"; fi
 grep -q 'switch2-launch.py' "$USERDATA/system/configs/emulationstation/es_systems_switch2.cfg" 2>/dev/null \
   || warn "es_systems_switch2.cfg is from an older version (re-run Install / repair, then restart EmulationStation)"
-for fam in eden fritchii; do
+# every emulator folder there is (Eglantine and Lichii moved off Eden's "eden" folder)
+for fam in eden eglantine lichii orchid pokedinner fritchii eden-nx2 hortensia; do
   l="$USERDATA/system/.local/share/$fam/nand/user/save"
-  if [[ -L "$l" && "$(readlink -f "$l")" == "$(readlink -f "$USERDATA/saves/switch2/$fam" 2>/dev/null)" ]]; then ok "Saves ($fam): $USERDATA/saves/switch2/$fam"
+  shared=eden; [[ "$fam" == fritchii ]] && shared=fritchii
+  if [[ -L "$l" && "$(readlink -f "$l")" == "$(readlink -f "$USERDATA/saves/switch2/$shared" 2>/dev/null)" ]]; then ok "Saves ($fam): $USERDATA/saves/switch2/$shared"
   elif [[ -L "$l" ]]; then ok "Saves ($fam): your own link to $(readlink "$l")"
   elif [[ -d "$l" ]]; then warn "Saves ($fam) are still in the emulator's folder (moved to /userdata/saves/switch2 at the next game start)"; fi
 done
@@ -112,21 +113,25 @@ for f in eglantine lichii manager uninstall; do
 done
 
 hdr "Emulator builds"
-selected="$(awk 'index($0,"switch2.eglantine_build=")==1{v=substr($0,25)} END{print v}' "$BATOCERA_CONF" 2>/dev/null)"
+selected="$(awk 'index($0,"switch2.core=")==1{v=substr($0,14)} END{print v}' "$BATOCERA_CONF" 2>/dev/null)"
+[[ -z "$selected" ]] && selected="$(awk 'index($0,"switch2.eglantine_build=")==1{v=substr($0,25)} END{print v}' "$BATOCERA_CONF" 2>/dev/null)"
 [[ -z "$selected" ]] && selected="$(tr -d '[:space:]' < "$ADDON/selected-emulator" 2>/dev/null)"
 selected="${selected:-standard}"
 declare -A FILES=([standard]=eglantine_standard [pgo]=eglantine_pgo [pokedinner]=eglantine_pokedinner \
                   [lichii_standard]=lichii_standard [lichii_pgo]=lichii_pgo \
-                  [orchid_standard]=orchid_standard [orchid_pgo]=orchid_pgo [fritchii]=fritchii)
+                  [orchid_standard]=orchid_standard [orchid_pgo]=orchid_pgo [fritchii]=fritchii \
+                  [eden_nx2]=eden_nx2 [hortensia_standard]=hortensia_standard [hortensia_pgo]=hortensia_pgo)
 any=0
-for kind in standard pgo pokedinner lichii_standard lichii_pgo orchid_standard orchid_pgo fritchii; do
+INSTALLED=()
+for kind in standard pgo pokedinner lichii_standard lichii_pgo orchid_standard orchid_pgo fritchii \
+            eden_nx2 hortensia_standard hortensia_pgo; do
   app="$ADDON/${FILES[$kind]}.AppImage"
   tag=""
   command -v python3 >/dev/null 2>&1 && [[ -f "$ADDON/update-info.json" ]] && \
     tag="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("builds",{}).get(sys.argv[2],{}).get("tag",""))' "$ADDON/update-info.json" "$kind" 2>/dev/null)"
   mark=""; [[ "$kind" == "$selected" ]] && mark=" [default]"
   if [[ -f "$app" ]]; then
-    any=1
+    any=1; INSTALLED+=("$kind")
     head -c 4 "$app" | grep -q 'ELF' && ok "$kind${tag:+ ($tag)}$mark" \
       || fail "$kind: $app is not a valid AppImage (corrupt download?)"
   elif [[ -n "$mark" ]]; then
@@ -138,18 +143,28 @@ done
 (( any )) || fail "No emulator build installed. Use 'Install / repair' in the setup menu."
 
 hdr "Keys, firmware, games"
-if ls "$EDEN_DATA"/keys/prod.keys >/dev/null 2>&1; then ok "prod.keys present"
-else warn "No prod.keys in $EDEN_DATA/keys (games will not start without keys from your console)"; fi
-if [[ -f "$ADDON/fritchii.AppImage" ]]; then
-  if ls "$USERDATA/system/.local/share/fritchii/keys/prod.keys" >/dev/null 2>&1; then ok "Fritchii: prod.keys present"
-  else warn "Fritchii keeps its own data folder: install keys and firmware in Fritchii too (F1 > Lichii > Fritchii)"; fi
-fi
-if [[ -d "$EDEN_DATA/nand/system/Contents/registered" ]] && \
-   find "$EDEN_DATA/nand/system/Contents/registered" -mindepth 1 -print -quit 2>/dev/null | grep -q .; then
-  ok "Firmware installed"
-else
-  warn "No firmware found in the emulator's NAND (install it from the emulator window)"
-fi
+# Each emulator keeps its own keys and firmware, in the folder it uses: one check per folder.
+declare -A SEEN=()
+for kind in "${INSTALLED[@]}"; do
+  fam=eden
+  command -v python3 >/dev/null 2>&1 && fam="$(python3 "$ADDON/switch2.py" data-folder "$kind" 2>/dev/null || echo eden)"
+  [[ -n "${SEEN[$fam]:-}" ]] && continue
+  SEEN[$fam]=1
+  data="$USERDATA/system/.local/share/$fam"
+  if ls "$data"/keys/prod.keys >/dev/null 2>&1; then ok "$fam: prod.keys present"
+  else warn "$fam: no prod.keys in $data/keys (its games will not start without keys from your console; set them up in that emulator's window, F1 > Eglantine or Lichii)"; fi
+  if [[ -d "$data/nand/system/Contents/registered" ]] && \
+     find "$data/nand/system/Contents/registered" -mindepth 1 -print -quit 2>/dev/null | grep -q .; then
+    ok "$fam: firmware installed"
+  else
+    warn "$fam: no firmware found (install it from that emulator's window)"
+  fi
+  if [[ "$fam" == eden ]]; then
+    case "$kind" in standard|pgo|lichii_standard|lichii_pgo)
+      warn "$kind still uses Eden's folder: newer builds move to their own and ask once to import it (choose Import)" ;;
+    esac
+  fi
+done
 if [[ -d "$ROM_DIR" ]]; then
   n="$(find "$ROM_DIR" -mindepth 1 -maxdepth 1 \( -iname '*.sw2' -o -iname '*.nsp' -o -iname '*.xci' -o -iname '*.nup' \) 2>/dev/null | wc -l)"
   (( n > 0 )) && ok "$n game(s) in $ROM_DIR" || warn "No games in $ROM_DIR yet"
