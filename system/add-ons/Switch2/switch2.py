@@ -106,6 +106,7 @@ def log_relay():
 
 
 def scraper_settings():
+    scraper.RELAY = artwork_relay()  # the relay also stands in for a ScreenScraper developer login
     return scraper.Settings(HOME / "scraper.conf", ES_CONFIG / "es_settings.cfg")
 
 

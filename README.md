@@ -179,7 +179,7 @@ from the next:
 | Site | Login | What it gives |
 |---|---|---|
 | **Switch 2 for Batocera** | none | the add-on's own artwork collection: box, box back, logo, background, screenshot, game card, video |
-| ScreenScraper | free account | everything, including videos and manuals |
+| ScreenScraper | none (a free account of your own raises the daily limit) | everything, including videos and manuals |
 | LaunchBox | none | details and artwork (downloads its database, about 110 MB, every two weeks) |
 | IGDB | free Twitch developer ID | details, cover, screenshots, artwork |
 | TheGamesDB, SteamGridDB, RAWG, Giant Bomb | free key | details and artwork |
@@ -409,6 +409,10 @@ so nobody using the add-on needs a login, and nothing secret is in this repo.
 - **Artwork**: the relay reads the private repo `rmach89/switch2artwork` and serves it at `/switch2/artwork/`, only to
   requests from the add-on. Changes there reach everyone within about ten minutes.
 - **Logs**: logs sent from Switch 2 Manager become issues on this repo, at most 5 a day per computer.
+- **ScreenScraper**: the relay asks ScreenScraper with the add-on's developer login, so nobody needs one of their
+  own. ScreenScraper puts that login in every picture address, so the relay rewrites those to come through it too,
+  and the login never reaches anyone's computer. Pictures and searches are cached, so the same game asked by many
+  people uses the developer login once. Someone who enters their own developer login asks ScreenScraper directly.
 
 **Adding artwork** to the collection: one folder per game, named after its title (`Mario Kart World`) or its
 16-digit title ID (`0100F4C01A1E6000`), holding any of `box.png`, `boxback.jpg`, `box3d.png`, `logo.png`,
@@ -418,7 +422,9 @@ so nobody using the add-on needs a login, and nothing secret is in this repo.
 **Setting up the relay** (maintainer): deploy `relay/worker.js` from PS5 on Batocera as a Cloudflare Worker with a
 fine-grained GitHub token (secret `GITHUB_TOKEN`) that has **Issues: Read and write** on this repo and
 **Contents: Read-only** on `switch2artwork`, and optionally a KV namespace bound as `LIMITS` for the daily log limit. `SWITCH2_REPOSITORY` and
-`SWITCH2_ARTWORK_REPOSITORY` change where Switch 2 logs and artwork come from. After changing the worker, redeploy it.
+`SWITCH2_ARTWORK_REPOSITORY` change where Switch 2 logs and artwork come from. For ScreenScraper, add the secrets
+`SS_DEVID` and `SS_DEVPASSWORD` (your ScreenScraper developer login); `SS_SOFTNAME` sets the software name sent with
+it. After changing the worker, redeploy it.
 
 ## Files
 

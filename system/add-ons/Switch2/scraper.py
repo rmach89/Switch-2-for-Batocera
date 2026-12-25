@@ -149,6 +149,8 @@ class Settings:
         return [name for name in self.chosen() if self.ready(name)]
 
     def ready(self, site):
+        if site == "screenscraper" and RELAY and not (self.get("SS_DEVID") and self.get("SS_DEVPASSWORD")):
+            return True  # the relay's developer login
         needed = {"switch2bato": (), "screenscraper": ("SS_DEVID", "SS_DEVPASSWORD"), "igdb": ("IGDB_ID", "IGDB_SECRET"),
                   "thegamesdb": ("TGDB_KEY",), "launchbox": (), "steamgriddb": ("SGDB_KEY",),
                   "rawg": ("RAWG_KEY",), "giantbomb": ("GB_KEY",), "mobygames": ("MOBY_KEY",)}[site]
@@ -249,15 +251,29 @@ class ScreenScraper:
     def __init__(self, settings, report, folder):
         self.settings, self.number = settings, None
 
+    def own_login(self):
+        return bool(self.settings.get("SS_DEVID") and self.settings.get("SS_DEVPASSWORD"))
+
     def login(self):
+        """The query's login: the person's own developer login, or none (the relay adds the add-on's). A
+        ScreenScraper account of their own is passed either way, for its higher daily limit."""
         s = self.settings
-        return dict(devid=s.get("SS_DEVID"), devpassword=s.get("SS_DEVPASSWORD"), softname="switch2bato",
-                    output="json", ssid=s.get("SS_USER"), sspassword=s.get("SS_PASSWORD"))
+        own = dict(devid=s.get("SS_DEVID"), devpassword=s.get("SS_DEVPASSWORD"), softname="switch2bato") \
+            if self.own_login() else {}
+        return dict(**own, output="json", ssid=s.get("SS_USER"), sspassword=s.get("SS_PASSWORD"))
+
+    def ask(self, page, **values):
+        if self.own_login():
+            return fetch_json(f"https://api.screenscraper.fr/api2/{page}?" + query(**self.login(), **values))
+        if not RELAY:
+            raise SiteError("it needs a developer login")
+        return fetch_json(RELAY.rstrip("/") + f"{SS_RELAY_PATH}/{page}?" + query(**self.login(), **values),
+                          headers=SS_MARK)
 
     def system(self):
         """ScreenScraper's number for the Switch 2, from its list of systems."""
         if self.number is None:
-            answer = fetch_json("https://api.screenscraper.fr/api2/systemesListe.php?" + query(**self.login()))
+            answer = self.ask("systemesListe.php")
             self.number = 0
             for item in (answer.get("response") or {}).get("systemes") or []:
                 names = item.get("noms") or {} if isinstance(item, dict) else {}
@@ -276,8 +292,7 @@ class ScreenScraper:
         return sorted(items, key=lambda item: rank.get(item.get(key), len(rank)))
 
     def find(self, title):
-        answer = fetch_json("https://api.screenscraper.fr/api2/jeuRecherche.php?" + query(
-            **self.login(), systemeid=self.system(), recherche=words_to_search(title)))
+        answer = self.ask("jeuRecherche.php", systemeid=self.system(), recherche=words_to_search(title))
         time.sleep(1)
         games = [g for g in (answer.get("response") or {}).get("jeux") or [] if isinstance(g, dict) and g.get("noms")]
         return best(title, [([n.get("text", "") for n in g["noms"]], self.read(g)) for g in games])
@@ -654,6 +669,11 @@ class MobyGames:
 RELAY = ""  # set by the add-on: the relay that hands out the private artwork repository
 RELAY_PATH = "/switch2/artwork"  # where the relay serves the Switch 2 artwork (PS5 on Batocera's is /artwork)
 RELAY_MARK = {"X-Switch2-Batocera": "artwork-1"}  # the relay gives artwork only to requests that carry it
+# ScreenScraper through the relay, which adds the add-on's developer login (kept only on the relay), for anyone
+# who has not entered a developer login of their own. Its pictures come through the relay too, because
+# ScreenScraper puts the developer login in every picture address.
+SS_RELAY_PATH = "/switch2/screenscraper"
+SS_MARK = {"X-Switch2-Batocera": "screenscraper-1"}
 
 
 class Switch2Bato:
@@ -739,7 +759,9 @@ def save_media(url, folder, stem):
         except OSError:
             raise SiteError("not found") from None
     else:
-        mark = RELAY_MARK if RELAY and url.startswith(RELAY.rstrip("/") + RELAY_PATH + "/") else None
+        relay = RELAY.rstrip("/")
+        mark = (RELAY_MARK if RELAY and url.startswith(relay + RELAY_PATH + "/")
+                else SS_MARK if RELAY and url.startswith(relay + SS_RELAY_PATH + "/") else None)
         body = fetch(url, headers=mark, limit=MAX_VIDEO if stem.endswith(("-video", "-manual")) else MAX_PICTURE,
                      timeout=90)
     extension = (".png" if body.startswith(b"\x89PNG") else ".jpg" if body.startswith(b"\xff\xd8\xff")
