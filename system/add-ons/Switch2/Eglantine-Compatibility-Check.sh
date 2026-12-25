@@ -207,6 +207,25 @@ else
       warn "ScreenScraper through the relay answered $code: $(head -c 200 <<<"$body")"
     fi
   fi
+  if [[ "$code" != 000 ]]; then
+    # the add-on's keys for IGDB, TheGamesDB and RAWG: each site's console list, through the relay
+    for site in igdb thegamesdb rawg; do
+      case $site in
+        igdb) out="$(curl -s -m 25 -w '\n%{http_code}' -H 'X-Switch2-Batocera: igdb-1' -H 'Content-Type: text/plain' \
+                 --data 'fields id, name; search "switch 2"; limit 20;' "$RELAY/switch2/igdb/platforms" 2>/dev/null)" ;;
+        thegamesdb) out="$(ask_relay thegamesdb-1 /switch2/thegamesdb/Platforms)" ;;
+        rawg) out="$(ask_relay rawg-1 '/switch2/rawg/platforms?page_size=40')" ;;
+      esac
+      c="${out##*$'\n'}"; b="${out%$'\n'*}"
+      if [[ "$c" == 200 ]]; then
+        grep -qi 'switch 2' <<<"$b" && ok "$site through the relay: works, and it lists the Switch 2" \
+          || ok "$site through the relay: works (it may not list the Switch 2 on this page yet)"
+      elif [[ "$c" == 503 ]]; then warn "$site through the relay: not set up (its key is missing on the worker)"
+      elif [[ "$c" == 404 || "$c" == 405 ]] && ! grep -q 'page the add-on uses' <<<"$b"; then
+        warn "$site through the relay: the relay runs older code (paste relay/worker.js again and deploy)"
+      else warn "$site through the relay answered $c: $(head -c 160 <<<"$b")"; fi
+    done
+  fi
   printf 'Sending logs is not tried here (it would open an issue); use Send a log to the developer to test it.\n'
 fi
 

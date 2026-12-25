@@ -181,8 +181,9 @@ from the next:
 | **Switch 2 for Batocera** | none | the add-on's own artwork collection: box, box back, logo, background, screenshot, game card, video |
 | ScreenScraper | none (a free account of your own raises the daily limit) | everything, including videos and manuals |
 | LaunchBox | none | details and artwork (downloads its database, about 110 MB, every two weeks) |
-| IGDB | free Twitch developer ID | details, cover, screenshots, artwork |
-| TheGamesDB, SteamGridDB, RAWG, Giant Bomb | free key | details and artwork |
+| IGDB | none (or your own Twitch developer ID) | details, cover, screenshots, artwork |
+| TheGamesDB, RAWG | none (or your own key) | details and artwork |
+| SteamGridDB, Giant Bomb | free key | details and artwork |
 | MobyGames | paid key | covers and screenshots |
 
 Logins go in **Settings > Artwork sites and logins** and stay on that Batocera. ScreenScraper and IGDB logins already
@@ -409,6 +410,9 @@ so nobody using the add-on needs a login, and nothing secret is in this repo.
 - **Artwork**: the relay reads the private repo `rmach89/switch2artwork` and serves it at `/switch2/artwork/`, only to
   requests from the add-on. Changes there reach everyone within about ten minutes.
 - **Logs**: logs sent from Switch 2 Manager become issues on this repo, at most 5 a day per computer.
+- **IGDB, TheGamesDB and RAWG**: the relay asks them with the add-on's keys, so nobody needs their own. A key
+  someone enters in Switch 2 Manager goes to the site directly instead. Answers are cached for a week, which saves
+  the keys' allowances.
 - **ScreenScraper**: the relay asks ScreenScraper with the add-on's developer login, so nobody needs one of their
   own. ScreenScraper puts that login in every picture address, so the relay rewrites those to come through it too,
   and the login never reaches anyone's computer. Pictures and searches are cached, so the same game asked by many
@@ -422,7 +426,9 @@ so nobody using the add-on needs a login, and nothing secret is in this repo.
 **Setting up the relay** (maintainer): deploy `relay/worker.js` from PS5 on Batocera as a Cloudflare Worker with a
 fine-grained GitHub token (secret `GITHUB_TOKEN`) that has **Issues: Read and write** on this repo and
 **Contents: Read-only** on `switch2artwork`, and optionally a KV namespace bound as `LIMITS` for the daily log limit. `SWITCH2_REPOSITORY` and
-`SWITCH2_ARTWORK_REPOSITORY` change where Switch 2 logs and artwork come from. For ScreenScraper, add the secrets
+`SWITCH2_ARTWORK_REPOSITORY` change where Switch 2 logs and artwork come from. For IGDB, TheGamesDB and RAWG, add the secrets `IGDB_ID` and
+`IGDB_SECRET` (a Twitch client ID and secret), `TGDB_KEY` and `RAWG_KEY`; PS5 on Batocera uses the same ones.
+For ScreenScraper, add the secrets
 `SS_DEVID` and `SS_DEVPASSWORD` (your ScreenScraper developer login); `SS_SOFTNAME` sets the software name sent with
 it. After changing the worker, redeploy it.
 

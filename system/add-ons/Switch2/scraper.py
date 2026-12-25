@@ -151,6 +151,8 @@ class Settings:
     def ready(self, site):
         if site == "screenscraper" and RELAY and not (self.get("SS_DEVID") and self.get("SS_DEVPASSWORD")):
             return True  # the relay's developer login
+        if site in RELAY_SITES and RELAY:
+            return True  # the person's own key, or the relay's
         needed = {"switch2bato": (), "screenscraper": ("SS_DEVID", "SS_DEVPASSWORD"), "igdb": ("IGDB_ID", "IGDB_SECRET"),
                   "thegamesdb": ("TGDB_KEY",), "launchbox": (), "steamgriddb": ("SGDB_KEY",),
                   "rawg": ("RAWG_KEY",), "giantbomb": ("GB_KEY",), "mobygames": ("MOBY_KEY",)}[site]
@@ -415,7 +417,12 @@ class IGDB:
     def __init__(self, settings, report, folder):
         self.settings, self.token, self.number = settings, None, None
 
+    def own_login(self):
+        return bool(self.settings.get("IGDB_ID") and self.settings.get("IGDB_SECRET"))
+
     def ask(self, path, body):
+        if not self.own_login():
+            return relay_ask("igdb", path, body=body)
         s = self.settings
         return fetch_json(f"https://api.igdb.com/v4/{path}", data=body.encode(),
                           headers={"Client-ID": s.get("IGDB_ID"), "Authorization": f"Bearer {self.token}",
@@ -423,7 +430,7 @@ class IGDB:
 
     def find(self, title):
         s = self.settings
-        if self.token is None:
+        if self.token is None and self.own_login():
             answer = fetch_json("https://id.twitch.tv/oauth2/token", data=query(
                 client_id=s.get("IGDB_ID"), client_secret=s.get("IGDB_SECRET"), grant_type="client_credentials").encode())
             self.token = answer.get("access_token") or ""
@@ -482,7 +489,8 @@ class TheGamesDB:
         return self.number
 
     def ask(self, path, **values):
-        answer = fetch_json(f"https://api.thegamesdb.net/v1/{path}?" + query(apikey=self.key, **values))
+        answer = (fetch_json(f"https://api.thegamesdb.net/v1/{path}?" + query(apikey=self.key, **values)) if self.key
+                  else relay_ask("thegamesdb", path, values))
         time.sleep(0.5)
         return answer if isinstance(answer, dict) else {}
 
@@ -566,7 +574,8 @@ class RAWG:
         return self.number
 
     def ask(self, path, **values):
-        answer = fetch_json(self.API + path + "?" + query(key=self.key, **values))
+        answer = (fetch_json(self.API + path + "?" + query(key=self.key, **values)) if self.key
+                  else relay_ask("rawg", path, values))
         time.sleep(0.3)
         return answer if isinstance(answer, dict) else {}
 
@@ -674,6 +683,20 @@ RELAY_MARK = {"X-Switch2-Batocera": "artwork-1"}  # the relay gives artwork only
 # ScreenScraper puts the developer login in every picture address.
 SS_RELAY_PATH = "/switch2/screenscraper"
 SS_MARK = {"X-Switch2-Batocera": "screenscraper-1"}
+# IGDB, TheGamesDB and RAWG through the relay too, with the add-on's keys (kept only on the relay), for anyone who
+# has not entered a key of their own; a key of their own always goes to the site directly
+RELAY_SITES = {"igdb": ("IGDB_ID", "IGDB_SECRET"), "thegamesdb": ("TGDB_KEY",), "rawg": ("RAWG_KEY",)}
+
+
+def relay_ask(site, path, values=None, body=None):
+    """Asks a site through the relay: GET with values, or POST with body (IGDB)."""
+    if not RELAY:
+        raise SiteError("it needs a key")
+    address = RELAY.rstrip("/") + f"/switch2/{site}/{path}" + (f"?{query(**values)}" if values else "")
+    headers = {"X-Switch2-Batocera": f"{site}-1"}
+    if body is not None:
+        headers["Content-Type"] = "text/plain"
+    return fetch_json(address, data=body.encode() if body is not None else None, headers=headers)
 
 
 class Switch2Bato:
