@@ -107,7 +107,7 @@ set_conf() {  # set_conf key value  (empty value removes)
 do_install() {
     ui_yesno "Install or repair the Switch 2 add-on?\n\nThis backs up your current scripts, installs the ES system and options, and downloads any missing emulator builds (several hundred MB).\n\nYour settings and installed builds are kept." || return
     local only=""
-    if ui_yesno "Download ALL eight main builds?\n(Eglantine x3, Lichii x2, Orchid x2, Fritchii; Eden NX2 and Hortensia are under Update emulators)\n\nChoose No to download only Eglantine PGO and Lichii PGO (recommended for most PCs)."; then
+    if ui_yesno "Download ALL eleven builds?\n(Eglantine x3, Lichii x2, Orchid x2, Fritchii, Eden NX2, Hortensia x2)\n\nChoose No to download only Eglantine PGO and Lichii PGO (recommended for most PCs)."; then
         only=""
     else
         only="pgo,lichii_pgo"
@@ -138,9 +138,9 @@ do_update() {
         lichii_standard "${LABEL[lichii_standard]}" lichii_pgo "${LABEL[lichii_pgo]}" \
         orchid_standard "${LABEL[orchid_standard]}" orchid_pgo "${LABEL[orchid_pgo]}" \
         fritchii "${LABEL[fritchii]}" \
-        eden_nx2 "${LABEL[eden_nx2]} (download or update)" \
-        hortensia_standard "${LABEL[hortensia_standard]} (download or update)" \
-        hortensia_pgo "${LABEL[hortensia_pgo]} (download or update)") || return
+        eden_nx2 "${LABEL[eden_nx2]}" \
+        hortensia_standard "${LABEL[hortensia_standard]}" \
+        hortensia_pgo "${LABEL[hortensia_pgo]}") || return
     case "$choice" in
         check) run_logged python3 "$UPDATER" --check ;;
         installed)

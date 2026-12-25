@@ -10,8 +10,8 @@
 #   --no-download     install files only; skip emulator downloads
 #   --only LIST       download only these builds (comma separated):
 #                     standard,pgo,pokedinner,lichii_standard,lichii_pgo,
-#                     orchid_standard,orchid_pgo,fritchii, and on request
-#                     eden_nx2,hortensia_standard,hortensia_pgo
+#                     orchid_standard,orchid_pgo,fritchii,eden_nx2,
+#                     hortensia_standard,hortensia_pgo
 #                     (see README before using)
 #
 # Exit codes: 0 ok, 1 install error, 2 installed but verification failed,
@@ -177,6 +177,13 @@ elif (( DO_DOWNLOAD )); then
         3) RESULT=3; warn "This Batocera's glibc is too old for the Eglantine/Lichii AppImages; nothing was downloaded." ;;
         *) warn "Some builds failed to download (see above). Others were installed. Retry from the setup menu." ;;
     esac
+    # The emulators this install chose are "offered": Update everything only brings
+    # in builds added to the add-on later (all of them, unless --only picked some).
+    for k in eden_nx2 hortensia_standard hortensia_pgo; do
+        if [[ -n "$ONLY" || -f "$DEST/$k.AppImage" ]] && ! grep -qx "$k" "$DEST/offered-builds" 2>/dev/null; then
+            echo "$k" >> "$DEST/offered-builds"
+        fi
+    done
 fi
 
 # ------------------------------------------------- shortcuts with icons --

@@ -3,9 +3,9 @@ Nintendo Switch 2 for Batocera: Eglantine + Lichii
 
 Adds a "Nintendo Switch 2" system to EmulationStation with eleven emulator
 builds you can pick per game: Eglantine Standard, Eglantine PGO, Eglantine
-PokeDinner, Lichii Standard, Lichii PGO, Orchid, Orchid PGO, Fritchii, and
-on request Eden NX2, Hortensia and Hortensia PGO (setup menu > Update
-emulators). Each emulator keeps its own folder for keys and firmware
+PokeDinner, Lichii Standard, Lichii PGO, Orchid, Orchid PGO, Fritchii, Eden
+NX2, Hortensia and Hortensia PGO. When the add-on gains a new emulator,
+Update everything says so and asks before downloading it. Each emulator keeps its own folder for keys and firmware
 (~/.local/share/eglantine, lichii, orchid, fritchii, eden-nx2, hortensia),
 so install your keys and firmware in each one you use. Lichii and Eglantine
 used Eden's folder before: on their first start after updating they ask once

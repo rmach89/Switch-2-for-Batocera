@@ -197,6 +197,23 @@ def set_default_build(build):
     SELECTED.write_text(build + "\n", encoding="utf-8")
 
 
+# Emulators added to the add-on after it was installed: Update everything downloads them once (it says so first),
+# and lists them in offered-builds, so one deleted later doesn't come back. Keep in step with Update-Switch2.sh.
+NEW_BUILDS = ("eden_nx2", "hortensia_standard", "hortensia_pgo")
+
+
+def new_builds():
+    """The new emulators the next Update everything would download."""
+    installed = installed_builds()
+    if not installed:
+        return []
+    try:
+        offered = set((HOME / "offered-builds").read_text().split())
+    except OSError:
+        offered = set()
+    return [build for build in NEW_BUILDS if build not in offered and build not in installed]
+
+
 def installed_builds():
     return [build for build, file in BUILD_FILES.items() if (HOME / f"{file}.AppImage").is_file()]
 

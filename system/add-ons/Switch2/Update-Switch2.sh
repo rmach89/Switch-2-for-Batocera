@@ -123,6 +123,36 @@ main() {
         esac
         builds+=("$k")
     done
+    # Emulators that are new to the add-on come with the update once (listed in
+    # offered-builds afterwards), so a build deleted later doesn't come back. It
+    # says so first: Switch 2 Manager asks before it starts (SWITCH2_NEW_BUILDS),
+    # the terminal asks here. "Not now" asks again next time. Keep NEW_BUILDS in
+    # step with switch2.py.
+    local NEW_BUILDS=(eden_nx2 hortensia_standard hortensia_pgo) OFFERED="$DEST/offered-builds" added=()
+    declare -A NAME=([eden_nx2]="Eden NX2" [hortensia_standard]="Hortensia" [hortensia_pgo]="Hortensia PGO")
+    if (( ${#builds[@]} > 0 )); then
+        for k in "${NEW_BUILDS[@]}"; do
+            grep -qx "$k" "$OFFERED" 2>/dev/null && continue
+            [[ " ${builds[*]} " == *" $k "* ]] && continue
+            added+=("$k")
+        done
+    fi
+    if (( ${#added[@]} )); then
+        local list="" answer="${SWITCH2_NEW_BUILDS:-}"
+        for k in "${added[@]}"; do list+="  - ${NAME[$k]}\n"; done
+        if [[ -z "$answer" ]]; then
+            if [[ $UI == window ]]; then answer=no
+            elif yesno "New emulators\n\nThis update can also download emulators that are new to the add-on:\n\n${list}\nAbout 120 MB each. Download them now? (No: the next update asks again.)"; then answer=yes
+            else answer=no; fi
+        fi
+        if [[ "$answer" == yes ]]; then
+            builds+=("${added[@]}")
+            echo "[Switch2 Update] New emulators to download: ${added[*]}"
+        else
+            echo "[Switch2 Update] New emulators not downloaded this time: ${added[*]}"
+            summary+="New emulators not downloaded: $(for k in "${added[@]}"; do printf '%s, ' "${NAME[$k]}"; done | sed 's/, $//') (the next update asks again).\n\n"
+        fi
+    fi
     if (( ${#builds[@]} == 0 )); then
         summary+="Emulators: none installed yet (setup menu > Install / repair)."
     elif ! command -v python3 >/dev/null 2>&1 || [[ ! -f "$UPDATER" ]]; then
@@ -138,6 +168,10 @@ main() {
         else
             summary+="Emulators: all up to date."
         fi
+        # remember every new build that is here now (a failed download is tried again next time)
+        for k in "${NEW_BUILDS[@]}"; do
+            [[ -f "$DEST/$k.AppImage" ]] && ! grep -qx "$k" "$OFFERED" 2>/dev/null && echo "$k" >> "$OFFERED"
+        done
     fi
 
     msg "$summary\n\nFull log: $LOG"

@@ -68,9 +68,10 @@ Clicking Eglantine or Lichii asks which build to open: Eglantine offers Standard
 | Hortensia | [justr4mzi/hortensia](https://github.com/justr4mzi/hortensia/releases) (Lichii with fixes from the other forks merged in) | `hortensia_standard.AppImage` |
 | Hortensia PGO | [justr4mzi/hortensia](https://github.com/justr4mzi/hortensia/releases) | `hortensia_pgo.AppImage` |
 
-Builds are downloaded from those official release pages by the installer, never bundled here. **Eden NX2 and
-Hortensia come on request**: they aren't downloaded unless you pick them (setup menu > Update emulators, or
-`--only eden_nx2,hortensia_pgo`); after that they update like the rest. PGO builds are usually the fastest. Updates always take each project's newest release that has a Linux build, which for Eglantine means its daily builds rather than its first stable release (v0.1.0). On ARM (aarch64) Batocera, the ARM versions of Eglantine and Lichii are used; PokeDinner, Orchid and Fritchii have no ARM builds and are skipped there.
+Builds are downloaded from those official release pages by the installer, never bundled here. **New emulators
+come with Update everything**: when the add-on gains one (Eden NX2 and Hortensia were added in December 2026), the
+next update says which ones and asks first (*Download them* or *Not now*, which asks again next time). Once you
+have them, a build you delete isn't downloaded again. PGO builds are usually the fastest. Updates always take each project's newest release that has a Linux build, which for Eglantine means its daily builds rather than its first stable release (v0.1.0). On ARM (aarch64) Batocera, the ARM versions of Eglantine and Lichii are used; PokeDinner, Orchid and Fritchii have no ARM builds and are skipped there.
 
 > [!NOTE]
 > **Each emulator keeps its own folder** for keys, firmware and settings: `eglantine`, `lichii`, `orchid`,
@@ -111,7 +112,7 @@ To install without menus, add options after `bash -s --`:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/rmach89/Switch-2-for-Batocera/main/install.sh | bash -s -- --only pgo,lichii_pgo   # Eglantine PGO and Lichii PGO
-curl -fsSL https://raw.githubusercontent.com/rmach89/Switch-2-for-Batocera/main/install.sh | bash -s -- --all                   # all eight main builds
+curl -fsSL https://raw.githubusercontent.com/rmach89/Switch-2-for-Batocera/main/install.sh | bash -s -- --all                   # all eleven builds
 curl -fsSL https://raw.githubusercontent.com/rmach89/Switch-2-for-Batocera/main/install.sh | bash -s -- --download-only         # fetch now, install later
 ```
 
@@ -144,7 +145,7 @@ The token is only used for the downloads and is never saved by the installer. Ne
    ```bash
    bash /userdata/Switch-2-for-Batocera-main/Install-Eglantine-GUI.sh
    ```
-4. Choose **Install / repair**. You can download all eight main builds (Eden NX2 and Hortensia come on request), or just Eglantine PGO and Lichii PGO.
+4. Choose **Install / repair**. You can download all eleven builds, or just Eglantine PGO and Lichii PGO.
 5. Open **F1 > Applications > Eglantine** (or Lichii) once to install your keys and firmware.
 6. Restart EmulationStation.
 

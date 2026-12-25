@@ -660,10 +660,26 @@ def style_windows():
 
 # -------------------------------------------------------------- the rest
 
-def run_update(token="", remember=False):
+def ask_new_builds():
+    """Says which new emulators the update will download, before it starts. "yes" or "no"."""
+    new = switch2.new_builds()
+    if not new:
+        return "no"
+    names = "\n".join(f"  •  {switch2.BUILDS[build]}" for build in new)
+    code, _ = yad("--width=620", "--button=Not now:1", "--button=Download them:0",
+                  "--text=<b>New emulators</b>\n\nThis update also downloads emulators that are new to the add-on:\n\n"
+                  f"{names}\n\nAbout 120 MB each. They appear in EmulationStation as builds of Eglantine and "
+                  "Lichii.\nNot now: the rest is updated, and the next update asks again.")
+    return "yes" if code == 0 else "no"
+
+
+def run_update(token="", remember=False, new_builds=None):
     """Runs Update-Switch2.sh in its no-prompt mode, its steps on a progress bar. Returns its output."""
+    if new_builds is None:
+        new_builds = ask_new_builds()
+    run_update.new_builds = new_builds
     environment = {**os.environ, "SWITCH2_UI": "window", "SWITCH2_TOKEN": token,
-                   "SWITCH2_REMEMBER": "1" if remember else "0"}
+                   "SWITCH2_REMEMBER": "1" if remember else "0", "SWITCH2_NEW_BUILDS": new_builds}
     arguments, letters = nintendo([f"--image={logo()}", "--progress", "--pulsate", "--width=680", "--no-buttons",
                                    "--auto-close", "--text=<b>Updating the add-on and the emulators</b>\n"
                                    "This can take a few minutes. Your games, saves and settings are kept."])
@@ -711,7 +727,7 @@ def update():
                            "FALSE", "--button=Cancel:1", "--button=Update:0")
         token, _, remember = answer.partition("\t")
         if code == 0 and token.strip():
-            lines = run_update(token.strip(), remember.strip("\t") == "TRUE")
+            lines = run_update(token.strip(), remember.strip("\t") == "TRUE", run_update.new_builds)
     summary = lines[lines.index("@@summary@@") + 1:] if "@@summary@@" in lines else lines[-20:]
     text = "\n".join(line for line in summary if not line.startswith("@@")).strip()
     yad("--text-info", "--wrap", "--width=760", "--height=360", "--button=Close:0",

@@ -147,7 +147,6 @@ BUILDS = {
 }
 # Builds that may not exist for every CPU, or not yet at all: a missing
 # release is reported as "not available yet" instead of an error.
-ON_REQUEST = {"eden_nx2", "hortensia_standard", "hortensia_pgo"}
 OPTIONAL_BUILDS = {"orchid_standard", "orchid_pgo", "fritchii", "eden_nx2", "hortensia_standard", "hortensia_pgo"}
 
 
@@ -408,9 +407,7 @@ def main():
         return 2
     force = "--force" in ARGS
     only = arg_value("--only")
-    # Eden NX2 and Hortensia come on request (--only, or picked in a menu), then update like the rest
-    kinds = [k.strip() for k in only.split(",")] if only else [
-        k for k in BUILDS if k not in ON_REQUEST or (ADDON_DIR / BUILDS[k][0]).is_file()]
+    kinds = [k.strip() for k in only.split(",")] if only else list(BUILDS)
     unknown = [k for k in kinds if k not in BUILDS]
     if unknown:
         err(f"unknown build(s): {', '.join(unknown)}; valid: {', '.join(BUILDS)}")
