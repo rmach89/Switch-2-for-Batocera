@@ -79,10 +79,12 @@ if [[ "$MODE" == check ]]; then
         fail "Could not reach GitHub: $(tr -d '\r' < "$TMP/curl.err" | tail -n 1)"
     fi
     LATEST="$(printf '%s' "$LATEST" | tr -cd '0-9a-f')"
-    INSTALLED="$(head -n 1 "$VERSION_FILE" 2>/dev/null | tr -cd '0-9a-f')"
+    INSTALLED="$( { head -n 1 "$VERSION_FILE" 2>/dev/null || true; } | tr -cd '0-9a-f')"
     printf 'installed=%s\nlatest=%s\n' "${INSTALLED:-unknown}" "${LATEST:-unknown}"
     [[ -n "$LATEST" ]] || fail "GitHub returned no version."
-    if [[ "$INSTALLED" == "$LATEST" ]]; then exit 0; fi
+    # The installed version is the short commit ID from the package folder's name
+    # (7 characters or more); GitHub answers with the full one.
+    if [[ ${#INSTALLED} -ge 7 && "$LATEST" == "$INSTALLED"* ]]; then exit 0; fi
     exit 10
 fi
 
