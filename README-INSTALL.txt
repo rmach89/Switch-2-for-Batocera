@@ -8,8 +8,10 @@ NX2, Hortensia and Hortensia PGO. When the add-on gains a new emulator,
 Update everything says so and asks before downloading it. Each emulator keeps its own folder for keys and firmware
 (~/.local/share/eglantine, lichii, orchid, fritchii, eden-nx2, hortensia),
 so install your keys and firmware in each one you use. Lichii and Eglantine
-used Eden's folder before: on their first start after updating they ask once
-to import it ("Bring your data along"); choose Import.
+used Eden's folder before: on the first start of Eglantine, Lichii,
+Hortensia or Eden NX2 the add-on copies your Eden data to the emulator's own
+folder (from F1 it asks first). If an emulator window ever stops responding,
+press Alt+Tab: a question window is hiding behind it.
 
 REQUIREMENTS
 - Batocera on x86_64 or aarch64, with glibc 2.39 or newer. Both Eglantine

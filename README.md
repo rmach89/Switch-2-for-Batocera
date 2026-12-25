@@ -76,8 +76,10 @@ have them, a build you delete isn't downloaded again. PGO builds are usually the
 > [!NOTE]
 > **Each emulator keeps its own folder** for keys, firmware and settings: `eglantine`, `lichii`, `orchid`,
 > `fritchii`, `eden-nx2` and `hortensia` in `~/.config` and `~/.local/share`. Eglantine and Lichii used Eden's `eden`
-> folder until late 2026 (Lichii until build 150); on their first start after that they ask once to import it
-> (**Bring your data along**: choose Import, with a keyboard or mouse). Orchid keeps using `eden` if you had it.
+> folder until late 2026 (Lichii until build 150). On the first start of Eglantine, Lichii, Hortensia or Eden NX2,
+> the add-on brings your Eden data along (keys, firmware, saves, settings) before the emulator opens: from
+> EmulationStation it copies it, and from F1 it asks (**Copy my Eden data**, **Start fresh**, or **Ask in the
+> emulator**). Copying leaves the `eden` folder as it is. Orchid keeps using `eden` if you had it.
 > The add-on finds the folder each build really uses, so ES settings and controllers always reach the right one.
 > **Saves are shared**: every build except Fritchii keeps them in `/userdata/saves/switch2/eden`, so a game's saves
 > follow it from one emulator to another; Fritchii's are in `/userdata/saves/switch2/fritchii`. Set up keys and
@@ -387,9 +389,9 @@ It asks before deleting the downloaded emulators and your Switch 2 options. It n
 - A problem with the add-on itself: **Switch 2 Manager > Send a log to the developer**. Problems inside a game go to the emulator's own GitHub page.
 - After installing or updating, restart EmulationStation if the Switch 2 system or its options look out of date.
 - After an emulator update, clear the game's shader cache if you see glitches: **Switch 2 Manager > Clear shader cache**.
-- **A Lichii or Eglantine window asks "Bring your data along"** on its first start after an update: that's the
-  emulator moving from Eden's old folder to its own. Choose your Eden data and Import (a keyboard or mouse is
-  needed), so keys, saves and settings come along. If you skip it, set up keys and firmware in that emulator again.
+- **An emulator window doesn't respond** (no clicks, Alt+F4 does nothing): it is waiting on a question window that
+  opened behind it. Press **Alt+Tab** to bring the question forward. The add-on answers the first-start import
+  question itself, so this should be rare; if it happens, the launch log says which emulator it was.
 
 ## Known limits
 

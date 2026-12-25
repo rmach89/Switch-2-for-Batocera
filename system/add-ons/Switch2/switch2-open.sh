@@ -110,6 +110,33 @@ LOG_DIR="${SWITCH2_LOG_DIR:-/userdata/system/logs}"
 mkdir -p "$LOG_DIR" 2>/dev/null
 # Detach so closing the menu/terminal does not close the emulator.
 # saves live in /userdata/saves/switch2, also when playing from the emulator window
-python3 "$DEST/switch2.py" link-saves "${FILES[$PICK]}" >"$LOG_DIR/switch2-desktop.log" 2>&1 || true
+BUILD="${FILES[$PICK]}"
+case "$BUILD" in
+    eglantine_standard) BUILD=standard ;;
+    eglantine_pgo) BUILD=pgo ;;
+    eglantine_pokedinner) BUILD=pokedinner ;;
+esac
+: >"$LOG_DIR/switch2-desktop.log"
+# First start after the move off Eden's folder: the emulator would ask whether to
+# import Eden's data in a window that can open behind it (it then looks frozen),
+# so ask here first.
+if python3 "$DEST/switch2.py" first-start "$BUILD" check 2>/dev/null; then
+    how=""
+    if command -v yad >/dev/null 2>&1; then
+        yad --title="${LABELS[$PICK]}" --window-icon="$DEST/assets/icon-$FAMILY.png" --center --width=600 \
+            --text="$(printf '<b>%s is starting for the first time</b>\n\nIt keeps its own folder now. Bring your Eden data along (keys, firmware, saves and\nsettings)? Copying leaves Eden'"'"'s folder as it is.' "${LABELS[$PICK]%% (*}")" \
+            --button="Ask in the emulator:2" --button="Start fresh:1" --button="Copy my Eden data:0"
+        case $? in 0) how=copy ;; 1) how=fresh ;; esac
+    fi
+    if [[ -n "$how" ]]; then
+        out="$(python3 "$DEST/switch2.py" first-start "$BUILD" "$how" 2>&1)"; rc=$?
+        printf '%s\n' "$out" >>"$LOG_DIR/switch2-desktop.log"
+        if (( rc != 0 )) && command -v yad >/dev/null 2>&1; then
+            yad --title="${LABELS[$PICK]}" --center --width=560 --button=OK:0 \
+                --text="$(printf 'Eden'"'"'s data couldn'"'"'t be copied:\n%s\n\nThe emulator will ask itself. If it looks frozen, its question is behind it: press Alt+Tab.' "$out")"
+        fi
+    fi
+fi
+python3 "$DEST/switch2.py" link-saves "$BUILD" >>"$LOG_DIR/switch2-desktop.log" 2>&1 || true
 setsid "$APP" </dev/null >>"$LOG_DIR/switch2-desktop.log" 2>&1 &
 exit 0

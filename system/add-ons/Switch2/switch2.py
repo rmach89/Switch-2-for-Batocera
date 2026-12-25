@@ -85,6 +85,98 @@ def data_folder(build):
     return names[0]
 
 
+# ------------------------------------------------- first start: Eden's data
+# On its first start, an emulator that moved off Eden's folder asks in a window of its own whether to import Eden's
+# data. On Batocera that window can open behind the emulator, which then looks frozen (no clicks, no Alt+F4). So
+# the add-on asks first, or from EmulationStation copies (the emulators' own recommended choice, which leaves Eden's
+# folder as it is), and records the answer the way the emulator does:
+#   "state":  Lichii, Hortensia, Eden NX2 keep <name>.migration/complete or /fresh next to their data folder, and
+#             only ask while their config folder is empty
+#   "config": Eglantine asks while ~/.config/eglantine doesn't exist
+IMPORTERS = {"lichii": "state", "hortensia": "state", "eden-nx2": "state", "eglantine": "config"}
+
+
+def _has_files(path):
+    try:
+        return path.is_dir() and any(path.iterdir())
+    except OSError:
+        return False
+
+
+def needs_import(build):
+    """True if this build would ask to import Eden's data on its next start."""
+    name = DATA_NAMES.get(build, ("",))[0]
+    style = IMPORTERS.get(name)
+    if not style or not (DATA_ROOT / "eden").is_dir():
+        return False
+    if style == "config":
+        return not (CONFIG_ROOT / name).is_dir()
+    state = DATA_ROOT / f"{name}.migration"
+    if any((state / marker).exists() for marker in ("complete", "fresh", "pending", "journal")):
+        return False
+    return not _has_files(CONFIG_ROOT / name)
+
+
+def _remap_paths(config_dir, name):
+    """Paths in the copied settings that pointed into Eden's folders now point into the emulator's own."""
+    for ini in config_dir.glob("*.ini"):
+        try:
+            text = ini.read_text(errors="replace")
+        except OSError:
+            continue
+        new = text
+        for root in (DATA_ROOT, CONFIG_ROOT, CACHE_ROOT):
+            new = re.sub(re.escape(str(root / "eden")) + r'(?=[/"\s]|$)', str(root / name).replace("\\", "\\\\"),
+                         new, flags=re.M)
+        if new != text:
+            ini.write_text(new)
+
+
+def import_eden_data(build, how):
+    """how: "copy" (Eden's data copied to the emulator's own folders) or "fresh" (start without it). Returns a
+    message for the log, or raises AddonError."""
+    name = DATA_NAMES.get(build, ("",))[0]
+    style = IMPORTERS.get(name)
+    if not style:
+        raise AddonError(f"{BUILDS.get(build, build)} doesn't import Eden's data this way")
+    state = DATA_ROOT / f"{name}.migration"
+    if how == "fresh":
+        if style == "state":
+            state.mkdir(parents=True, exist_ok=True)
+            (state / "fresh").touch()
+        else:
+            (CONFIG_ROOT / name).mkdir(parents=True, exist_ok=True)
+        return f"{name}: starting fresh, without Eden's data"
+    sources = [(root / "eden", root / name) for root in (DATA_ROOT, CONFIG_ROOT, CACHE_ROOT) if (root / "eden").is_dir()]
+    needed = sum(folder_size(source) for source, _ in sources)
+    free = shutil.disk_usage(USERDATA).free
+    if needed > free - (512 << 20):
+        raise AddonError(f"not enough free space to copy Eden's data ({needed >> 20} MB needed, {free >> 20} MB free)")
+    for source, target in sources:
+        # the config folder last and whole, so a copy cut short never looks like a finished one
+        stage = target.with_name(target.name + ".switch2-import") if target.parent == CONFIG_ROOT else target
+        if stage != target:
+            shutil.rmtree(stage, ignore_errors=True)
+        stage.mkdir(parents=True, exist_ok=True)
+        # links (the saves link to /userdata/saves/switch2) are copied as links; nothing already there is replaced
+        result = subprocess.run(["cp", "-a", "-n", f"{source}/.", f"{stage}/"], capture_output=True, text=True)
+        if result.returncode != 0:
+            raise AddonError(f"copying {source} failed: {result.stderr.strip()[-300:]}")
+        if stage != target:
+            _remap_paths(stage, name)
+            if target.exists() and not _has_files(target):
+                target.rmdir()
+            if target.exists():
+                subprocess.run(["cp", "-a", "-n", f"{stage}/.", f"{target}/"], check=False)
+                shutil.rmtree(stage, ignore_errors=True)
+            else:
+                stage.rename(target)
+    if style == "state":
+        state.mkdir(parents=True, exist_ok=True)
+        (state / "complete").touch()
+    return f"{name}: copied Eden's data ({needed >> 20} MB); Eden's folder is unchanged"
+
+
 def qt_config(build):
     return CONFIG_ROOT / data_folder(build) / "qt-config.ini"
 
@@ -952,6 +1044,19 @@ def main(arguments):
         ids = [a for a in rest if not a.startswith("--")]
         freed = clear_shader_caches(ids or None, driver)
         print(f"freed {freed / 1048576:.0f} MB")
+        return 0
+    if command == "first-start":
+        # first-start <build> check|copy|fresh|auto: check exits 0 when the build would ask; auto copies if so
+        build, how = (arguments + ["", ""])[1:3]
+        if not needs_import(build):
+            return 1 if how == "check" else 0
+        if how == "check":
+            return 0
+        try:
+            print(import_eden_data(build, "copy" if how == "auto" else how))
+        except (AddonError, OSError) as error:
+            print(f"Eden's data not imported: {error}; the emulator will ask itself", file=sys.stderr)
+            return 2
         return 0
     if command in ("qt-config", "data-folder"):
         build = arguments[1] if len(arguments) > 1 else default_build()

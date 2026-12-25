@@ -157,6 +157,17 @@ fi
 [[ -f "$GAME_PATH" ]] || fail "Resolved game file not found: $GAME_PATH"
 log "Launching: $GAME_PATH"
 
+# ------------------------------------------- first start: Eden's data --
+# A build that moved off Eden's folder asks on its first start whether to import
+# Eden's data, in a window that can open behind the game and leave it looking
+# frozen. From EmulationStation there's no mouse to answer it, so copy Eden's
+# data (the emulators' own recommended choice; Eden's folder stays as it is).
+if [[ -n "$PYTHON" ]] && "$PYTHON" "$ADDON_DIR/switch2.py" first-start "$BUILD" check 2>/dev/null; then
+    log "First start of $BUILD: copying Eden's data to its own folder (keys, firmware, saves, settings)..."
+    if out="$("$PYTHON" "$ADDON_DIR/switch2.py" first-start "$BUILD" auto 2>&1)"; then log "$out"
+    else warn "$out"; fi
+fi
+
 # ------------------------------------------------- per-game ES settings --
 # Each emulator keeps its own folder now (eglantine, lichii, orchid, fritchii,
 # eden-nx2, hortensia; older builds still use Eden's "eden"): switch2.py works
