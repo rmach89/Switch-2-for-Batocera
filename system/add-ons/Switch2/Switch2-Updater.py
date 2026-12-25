@@ -147,6 +147,8 @@ BUILDS = {
 }
 # Builds that may not exist for every CPU, or not yet at all: a missing
 # release is reported as "not available yet" instead of an error.
+# Switch 2 Manager asks for progress markers (@@build, @@download) for its progress bar
+PROGRESS = os.environ.get("SWITCH2_PROGRESS") == "1"
 OPTIONAL_BUILDS = {"orchid_standard", "orchid_pgo", "fritchii", "eden_nx2", "hortensia_standard", "hortensia_pgo"}
 
 
@@ -322,7 +324,12 @@ def download(asset, target):
                 out.write(chunk)
                 h.update(chunk)
                 total += len(chunk)
-                if not AUTO_MODE and time.time() - last > 5:
+                if PROGRESS and time.time() - last > 1:
+                    # for Switch 2 Manager's progress bar: percent, MiB so far, MiB in all
+                    log(f"@@download {100 * total // expected_size if expected_size else 0} {total >> 20} "
+                        f"{(expected_size or 0) >> 20}")
+                    last = time.time()
+                elif not PROGRESS and not AUTO_MODE and time.time() - last > 5:
                     pct = f" ({100 * total // expected_size}%)" if expected_size else ""
                     log(f"  {total // 2**20} MiB{pct}")
                     last = time.time()
@@ -429,7 +436,9 @@ def main():
     builds_state = state.setdefault("builds", {})
     failures, changed = [], []
 
-    for kind in kinds:
+    for number, kind in enumerate(kinds):
+        if PROGRESS:
+            log(f"@@build {number} {len(kinds)} {kind}")
         filename = BUILDS[kind][0]
         target = ADDON_DIR / filename
         present = target.is_file() and target.stat().st_size >= MIN_APPIMAGE_BYTES

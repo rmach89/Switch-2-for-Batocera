@@ -821,10 +821,11 @@ class Scraper:
         """Everything the sites know: {field: [values in site order], "pictures": [{site, kind, url}]},
         and the sites that knew the game."""
         found, sources = {"pictures": []}, []
-        for name, site in self.sites.items():
+        for number, (name, site) in enumerate(self.sites.items()):
             if name in self.problems:
                 continue
             self.report.check()
+            self.report.percent(100 * number / max(1, len(self.sites)))
             self.report.message(f"{title}: asking {SITES[name]}")
             try:
                 result = site.find(title, title_id) if name == "switch2bato" else site.find(title)

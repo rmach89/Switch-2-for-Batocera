@@ -208,6 +208,22 @@ class Report:
         """Raises Cancelled when the user gave up."""
 
 
+class Part(Report):
+    """One step of a bigger job: its 0-100% fills the slice start..start+span of the parent's bar."""
+
+    def __init__(self, parent, start, span):
+        self.parent, self.start, self.span = parent, start, span
+
+    def message(self, text):
+        self.parent.message(text)
+
+    def percent(self, value):
+        self.parent.percent(self.start + self.span * max(0.0, min(float(value), 100.0)) / 100)
+
+    def check(self):
+        self.parent.check()
+
+
 # ------------------------------------------------------------------ settings
 
 def read_conf(path=CONF):
@@ -664,10 +680,16 @@ def scrape(games, report=None, title=None, choose=None):
     ROMS.mkdir(parents=True, exist_ok=True)
     lines = []
     for number, path in enumerate(games):
-        report.percent(100 * number / len(games))
+        # each game fills its slice of the bar: asking the sites 70%, the pictures and details the rest
+        start, span = 100 * number / len(games), 100 / len(games)
+        report.percent(start)
         own_title, title_id = game_details(path)
         name = title or own_title
+        finder.report = Part(report, start, span * 0.7)
         found, sources = finder.look_up(name, title_id)
+        finder.report = report
+        report.percent(start + span * 0.7)
+        report.message(f"{name}: saving the pictures and details")
         own = own_artwork(path)
         found["pictures"] += [{"site": "From the game", "kind": kind, "url": file.as_uri()} for kind, file in own]
         if not sources and own:
@@ -714,14 +736,17 @@ def scrape(games, report=None, title=None, choose=None):
     return lines, {scraper.SITES[name]: problem for name, problem in finder.problems.items()}
 
 
-def remake_mixes(name):
+def remake_mixes(name, report=None):
     """Draws every game's combined picture again with another template ("none" takes them away)."""
+    report = report or Report()
     count = 0
     with gamelist_lock():
         root = read_gamelist()
-        for entry in root.findall("game"):
-            if entry.find("mix") is None:
-                continue
+        entries = [entry for entry in root.findall("game") if entry.find("mix") is not None]
+        for number, entry in enumerate(entries):
+            report.check()
+            report.percent(100 * number / max(1, len(entries)))
+            report.message(entry.findtext("name") or Path(entry.findtext("path") or "").stem)
             if name == "none":
                 entry.remove(entry.find("mix"))
                 picture = own_picture(Path(entry.findtext("path") or "").stem)
@@ -763,9 +788,11 @@ def add_theme_art(report=None):
     GameCube, N64) and none for Switch 2. Returns {theme: files added}."""
     import switch2_themes
     art, results = switch2_themes.Art(HOME), {}
-    for theme, name in theme_folders().items():
+    themes = theme_folders()
+    for number, (theme, name) in enumerate(themes.items()):
         if report:
             report.check()
+            report.percent(100 * number / max(1, len(themes)))
             report.message(f"Adding Switch 2 artwork to {name}")
         try:
             results[name] = switch2_themes.install(theme, art, THEME_ART / name)
@@ -810,13 +837,17 @@ def shader_caches():
     return found
 
 
-def clear_shader_caches(title_ids=None, driver=False):
+def clear_shader_caches(title_ids=None, driver=False, report=None):
     """Deletes the shader caches of these games (None: all), and the drivers' caches too if asked. They are
     rebuilt as the games are played. Returns the bytes freed."""
+    report = report or Report()
     freed = 0
-    for key, paths in shader_caches().items():
-        if title_ids is not None and key not in {t.lower() for t in title_ids}:
-            continue
+    chosen = [(key, paths) for key, paths in shader_caches().items()
+              if title_ids is None or key in {t.lower() for t in title_ids}]
+    steps = len(chosen) + (1 if driver else 0)
+    for number, (key, paths) in enumerate(chosen):
+        report.percent(100 * number / max(1, steps))
+        report.message(f"Deleting {'the shared files' if key == '' else key.upper()}")
         for path in paths:
             freed += folder_size(path) if path.is_dir() else path.lstat().st_size
             if path.is_dir() and not path.is_symlink():
@@ -825,6 +856,8 @@ def clear_shader_caches(title_ids=None, driver=False):
                 with contextlib.suppress(OSError):
                     path.unlink()
     if driver:
+        report.percent(100 * len(chosen) / max(1, steps))
+        report.message("Deleting the graphics driver's caches")
         for name in DRIVER_CACHES:
             path = CACHE_ROOT / name
             if path.is_dir():

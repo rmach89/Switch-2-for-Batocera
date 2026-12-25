@@ -1,13 +1,25 @@
-/* The Switch 2 Manager windows: progress bars in the Joy-Con colours */
-@keyframes joycon {
-    0%   { background-color: #ff3c28; border-color: #ff3c28; }  /* neon red */
-    50%  { background-color: #0ab9e6; border-color: #0ab9e6; }  /* neon blue */
-    100% { background-color: #ff3c28; border-color: #ff3c28; }
+/* Switch 2 Manager: progress bars in Joy-Con red, with the step and percentage shown on them */
+progressbar trough {
+    background-color: #3a3b42;
+    background-image: none;
+    border: 1px solid #2a2b31;
+    border-radius: 6px;
+    min-height: 22px;
 }
 progressbar progress {
+    background-color: #ff3c28;
     background-image: none;
-    animation: joycon 6s linear infinite;
+    border: 1px solid #ff3c28;
+    border-radius: 6px;
+    min-height: 22px;
+    box-shadow: none;
+}
+progressbar text {
+    color: @theme_fg_color;
+    opacity: 1;
+    font-weight: bold;
+    font-size: 110%;
 }
 progressbar trough, progressbar progress {
-    min-height: 10px;
+    animation: none;
 }

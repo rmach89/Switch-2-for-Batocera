@@ -233,7 +233,8 @@ class Window(switch2.Report):
         self.controller.__enter__()
         self.process = subprocess.Popen([*BASE, *arguments], executable=YAD, stdin=subprocess.PIPE, text=True)
         self.last = -1
-        self.text = ""
+        self.text = "Starting"
+        self.percent(0)
 
     def send(self, line):
         try:
@@ -467,7 +468,7 @@ def mix_style():
                 "Change the games you already have?",
                 "Games that already have a combined picture can be drawn again with this style now. "
                 "New artwork always uses it.", "Draw them again"):
-            count = working("Drawing the combined pictures", lambda window: switch2.remake_mixes(chosen))
+            count = working("Drawing the combined pictures", lambda window: switch2.remake_mixes(chosen, window))
             if count is not None:
                 switch2.refresh_game_list()
                 show("Done", f"{count} game{'s' if count != 1 else ''} changed.")
@@ -673,18 +674,71 @@ def ask_new_builds():
     return "yes" if code == 0 else "no"
 
 
+class UpdateProgress:
+    """Turns Update-Switch2.sh's output into the bar: the add-on 0-15%, then each emulator its share of the rest,
+    its download filling it as it comes in. The step and percentage are written on the bar."""
+
+    def __init__(self, bar):
+        self.bar, self.value, self.text = bar, 0, "Starting"
+        self.build, self.builds, self.name = 0, 0, ""
+
+    def send(self, *lines):
+        with contextlib.suppress(OSError, ValueError):
+            self.bar.stdin.write("".join(f"{line}\n" for line in lines))
+            self.bar.stdin.flush()
+
+    def show(self, value=None, text=None):
+        if value is not None:
+            self.value = max(self.value, min(int(value), 99))
+        if text:
+            self.text = text[:100]
+        self.send(str(self.value), f"# {self.text}: {self.value}%")
+
+    def slot(self, part=0.0):
+        share = 85 / max(1, self.builds)
+        return 15 + share * (self.build + part)
+
+    def read(self, shown):
+        if not shown:
+            return
+        words = shown.split()
+        if shown.startswith("@@build ") and len(words) == 4:
+            self.build, self.builds = int(words[1]), int(words[2])
+            self.name = switch2.BUILDS.get(words[3], words[3])
+            self.show(self.slot(), f"{self.name}: checking for a new version")
+        elif shown.startswith("@@download ") and len(words) == 4:
+            percent, done, total = (int(w) for w in words[1:])
+            size = f"{done} of {total} MB" if total else f"{done} MB"
+            self.show(self.slot(percent / 100), f"{self.name}: downloading, {size}")
+        elif shown.startswith("@@"):
+            return
+        elif shown.startswith("Downloading ") and self.name:
+            self.show(None, f"{self.name}: downloading")
+        elif shown.startswith("Checking for a newer add-on"):
+            self.show(2, "Checking for a newer add-on version")
+        elif shown.startswith("Updating the add-on"):
+            self.show(5, shown.rstrip("."))
+        elif shown.startswith("Checking emulator builds"):
+            self.show(15, "Checking the emulators")
+        elif self.name and ("up to date" in shown or "Installed" in shown or "installed" in shown):
+            self.show(self.slot(1), f"{self.name}: {shown.split(': ', 1)[-1]}")
+        elif not shown.startswith(("@@", "Architecture", "  ")):
+            self.show(None, shown)
+
+
 def run_update(token="", remember=False, new_builds=None):
     """Runs Update-Switch2.sh in its no-prompt mode, its steps on a progress bar. Returns its output."""
     if new_builds is None:
         new_builds = ask_new_builds()
     run_update.new_builds = new_builds
-    environment = {**os.environ, "SWITCH2_UI": "window", "SWITCH2_TOKEN": token,
+    environment = {**os.environ, "SWITCH2_UI": "window", "SWITCH2_TOKEN": token, "SWITCH2_PROGRESS": "1",
                    "SWITCH2_REMEMBER": "1" if remember else "0", "SWITCH2_NEW_BUILDS": new_builds}
-    arguments, letters = nintendo([f"--image={logo()}", "--progress", "--pulsate", "--width=680", "--no-buttons",
+    arguments, letters = nintendo([f"--image={logo()}", "--progress", "--width=680", "--no-buttons",
                                    "--auto-close", "--text=<b>Updating the add-on and the emulators</b>\n"
                                    "This can take a few minutes. Your games, saves and settings are kept."])
     bar = subprocess.Popen([*BASE, *arguments], executable=YAD, stdin=subprocess.PIPE, text=True)
     lines = []
+    progress = UpdateProgress(bar)
     with controller(letters):
         process = subprocess.Popen(["bash", str(switch2.HOME / "Update-Switch2.sh")], env=environment,
                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
@@ -692,11 +746,8 @@ def run_update(token="", remember=False, new_builds=None):
         for line in process.stdout:
             line = re.sub(r"\x1b\[[0-9;]*[A-Za-z]|\r", "", line).rstrip()
             lines.append(line)
-            shown = re.sub(r"^\[[^\]]*\]\s*", "", line).strip()
-            if shown and "@@summary@@" not in lines and not shown.startswith("@@"):
-                with contextlib.suppress(OSError, ValueError):
-                    bar.stdin.write(f"# {shown[:110]}\n")
-                    bar.stdin.flush()
+            if "@@summary@@" not in lines:
+                progress.read(re.sub(r"^\[[^\]]*\]\s*", "", line).strip())
         process.wait()
     with contextlib.suppress(OSError, ValueError):
         bar.stdin.write("100\n")
@@ -737,10 +788,34 @@ def update():
         os.execv(sys.executable, [sys.executable, os.path.realpath(__file__)])
 
 
-def check():
+def run_checker(window, timeout=180):
+    """Runs Check this computer, its sections moving the bar. Returns what it printed."""
     script = switch2.HOME / "Eglantine-Compatibility-Check.sh"
-    result = working("Checking this computer", lambda window: subprocess.run(
-        ["bash", str(script)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False).stdout)
+    if not script.is_file():
+        return ""
+    sections = 10
+    with contextlib.suppress(OSError):
+        sections = max(1, len(re.findall(r"^\s*hdr\s", script.read_text(errors="replace"), re.M)))
+    process = subprocess.Popen(["bash", str(script)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                               text=True, errors="replace", bufsize=1)
+    lines, done, started = [], 0, time.time()
+    for line in process.stdout:
+        lines.append(line)
+        if window and line.startswith("--- "):
+            done += 1
+            window.message(f"Checking {line.strip().strip('-').strip().lower()}")
+            window.percent(100 * (done - 1) / sections)
+        if window:
+            window.check()
+        if time.time() - started > timeout:
+            process.kill()
+            break
+    process.wait()
+    return "".join(lines)
+
+
+def check():
+    result = working("Checking this computer", run_checker)
     if result is not None:
         text = re.sub(r"\x1b\[[0-9;]*m", "", result)
         yad("--text-info", "--width=900", "--height=600", "--fontname=Monospace 10", "--button=Close:0", text=text)
@@ -788,10 +863,7 @@ def send_log():
     if not summary.strip():
         show("Nothing was sent", "Give the log a short title.")
         return
-    script = switch2.HOME / "Eglantine-Compatibility-Check.sh"
-    check_text = working("Collecting the logs", lambda window: subprocess.run(
-        ["bash", str(script)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace",
-        timeout=120, check=False).stdout if script.is_file() else "")
+    check_text = working("Collecting the logs", lambda window: run_checker(window, 120))
     report = switch2.log_report(check_text or "")
     preview = [f"Title: {summary.strip()}", "", "What happened:", switch2.hide_private(what.strip()), "",
                "This computer:", report["system"]]
@@ -803,7 +875,14 @@ def send_log():
                   "[hidden] and [address].", text="\n".join(preview))
     if code != 0:
         return
-    result = working("Sending the log", lambda window: switch2.send_log(summary.strip(), what.strip(), report))
+    def sending(window):
+        window.message("Sending to the developer")
+        window.percent(30)
+        answer = switch2.send_log(summary.strip(), what.strip(), report)
+        window.message("Sent")
+        window.percent(99)
+        return answer
+    result = working("Sending the log", sending)
     if result is not None:
         number, url = result
         show("Sent", f"Thank you. Your log is issue #{number}:\n{url}")
@@ -939,7 +1018,7 @@ def shader_cache():
                   "too.\nOnly needed when deleting the emulator's caches was not enough.")
     driver = code == 0
     freed = working("Deleting shader caches", lambda window: switch2.clear_shader_caches(
-        ["" if key == "-" else key for key in chosen], driver))
+        ["" if key == "-" else key for key in chosen], driver, window))
     if freed is not None:
         show("Shader caches deleted", f"{freed / 1048576:.0f} MB freed. The caches are rebuilt as you play.")
 
