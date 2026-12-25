@@ -165,6 +165,51 @@ if [[ -f "$USERDATA/system/logs/switch2-launch.log" ]] && grep -q 'ERROR' "$USER
   warn "Last launch reported: $(grep 'ERROR' "$USERDATA/system/logs/switch2-launch.log" | tail -n 1 | sed 's/^\[Switch2\] //')"
 fi
 
+hdr "Relay (artwork, ScreenScraper, logs)"
+# the relay the add-on uses (ARTWORK_RELAY in switch2.conf overrides it)
+RELAY="$(sed -n 's/^ARTWORK_RELAY=//p' "$ADDON/switch2.conf" 2>/dev/null | tail -n 1)"
+RELAY="${RELAY:-https://ps5bato-log-relay.rmachnowski2000.workers.dev/}"; RELAY="${RELAY%/}"
+ask_relay() {  # ask_relay <header value> <path>: prints the HTTP status, then the answer
+  curl -s -m 25 -w '\n%{http_code}' -H "X-Switch2-Batocera: $1" "$RELAY$2" 2>/dev/null
+}
+if ! command -v curl >/dev/null 2>&1; then
+  warn "curl missing: the relay can't be checked"
+else
+  out="$(ask_relay artwork-1 /switch2/artwork/list)"; code="${out##*$'\n'}"; body="${out%$'\n'*}"
+  if [[ "$code" == 000 ]]; then
+    warn "Relay not reachable ($RELAY): no internet, or the address is wrong"
+  elif [[ "$code" == 200 ]] && grep -q '"files"' <<<"$body"; then
+    n="$(grep -o '"[^"]*/[^"]*\.\(png\|jpg\|jpeg\|webp\|mp4\)"' <<<"$body" | wc -l)"
+    ok "Switch 2 artwork collection: $n files"
+  elif grep -q 'AnyPS5 converter' <<<"$body"; then
+    warn "Relay runs older code without Switch 2 artwork: paste relay/worker.js from PS5 on Batocera again and deploy"
+  else
+    warn "Switch 2 artwork: the relay answered $code: $(head -c 200 <<<"$body") (check the token has Contents read-only on switch2artwork)"
+  fi
+  if [[ "$code" != 000 ]]; then
+    out="$(ask_relay screenscraper-1 '/switch2/screenscraper/systemesListe.php?output=json')"
+    code="${out##*$'\n'}"; body="${out%$'\n'*}"
+    if [[ "$code" == 200 ]] && grep -qi '"systemes"' <<<"$body"; then
+      if grep -qiE '"(nom_[a-z]+|noms_commun)" *: *"[^"]*switch ?2' <<<"$body"; then
+        ok "ScreenScraper through the relay: works, and it lists the Switch 2"
+      else
+        ok "ScreenScraper through the relay: works (it doesn't list the Switch 2 yet, so it is skipped for now)"
+      fi
+    elif [[ "$code" == 503 ]] && grep -q 'not set up' <<<"$body"; then
+      warn "ScreenScraper through the relay: not set up (add the secrets SS_DEVID and SS_DEVPASSWORD to the worker)"
+    elif [[ "$code" == 401 || "$code" == 403 ]] && ! grep -q 'only answers Switch 2' <<<"$body"; then
+      warn "ScreenScraper refused the relay's developer login ($code): check SS_DEVID and SS_DEVPASSWORD"
+    elif [[ "$code" == 430 || "$code" == 431 ]]; then
+      warn "ScreenScraper: today's limit for the shared developer login is used up (a free account of your own raises it)"
+    elif [[ "$code" == 404 || "$code" == 405 ]] && ! grep -q 'Not a ScreenScraper page' <<<"$body"; then
+      warn "Relay runs older code without ScreenScraper: paste relay/worker.js from PS5 on Batocera again and deploy"
+    else
+      warn "ScreenScraper through the relay answered $code: $(head -c 200 <<<"$body")"
+    fi
+  fi
+  printf 'Sending logs is not tried here (it would open an issue); use Send a log to the developer to test it.\n'
+fi
+
 printf '\nSummary: %d passed, %d warning(s), %d failure(s)\n' "$PASS" "$WARN" "$FAIL"
 printf 'This checks files and prerequisites only; it cannot guarantee a given game will run.\n'
 (( FAIL == 0 ))
