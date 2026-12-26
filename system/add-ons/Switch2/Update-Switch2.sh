@@ -14,7 +14,7 @@ pretty_builds() {
 }
 # Switch 2 Update: updates the add-on itself from GitHub, then every
 # emulator build that is installed. Run from F1 > Applications > Switch 2
-# Manager > Update everything, the setup menu, or:  bash /userdata/system/add-ons/Switch2/Update-Switch2.sh
+# Manager > Update everything, or:  bash /userdata/system/add-ons/Switch2/Update-Switch2.sh
 #
 # With SWITCH2_UI=window (Switch 2 Manager) nothing is asked: the steps and
 # the summary are printed, and what would have been asked comes back as a
@@ -166,7 +166,12 @@ main() {
         fi
     fi
     if (( ${#builds[@]} == 0 )); then
-        summary+="Emulators: none installed yet (setup menu > Install / repair)."
+        # none yet (an install with --no-download, or all deleted): download every build, as an install would
+        builds=(standard pgo pokedinner lichii_standard lichii_pgo orchid_standard orchid_pgo fritchii eden_nx2 hortensia_pgo)
+        echo "[Switch2 Update] No emulators installed yet: downloading them"
+    fi
+    if (( ${#builds[@]} == 0 )); then
+        summary+="Emulators: none installed."
     elif ! command -v python3 >/dev/null 2>&1 || [[ ! -f "$UPDATER" ]]; then
         summary+="Emulators: can't update (Python 3 or the updater is missing)."
     else

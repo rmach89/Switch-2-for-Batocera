@@ -10,14 +10,16 @@
 #     https://api.github.com/repos/rmach89/Switch-2-for-Batocera/contents/install.sh | bash
 #
 # Options go after "bash -s --", for example:
-#   ... | bash -s -- --only pgo,lichii_pgo     install without menus
-#   ... | bash -s -- --all                     install all builds without menus
+#   ... | bash -s -- --only pgo,lichii_pgo     install only these builds
+#   ... | bash -s -- --all                     install all builds (the default)
 #   ... | bash -s -- --no-download             scripts only, no emulators
 #   ... | bash -s -- --update                  update the add-on itself; keeps
 #                                              settings and downloaded emulators
 #   ... | bash -s -- --check                   is a newer add-on version out?
 #                                              (exit 0 = up to date, 10 = update)
-# With no options it opens the setup menu (needs a terminal).
+#   ... | bash -s -- --menu                    the old text setup menu instead
+# With no options it installs the add-on and all builds, with no questions;
+# everything after that is in Switch 2 Manager (F1).
 #
 # The token is only used for these downloads. It is never written to disk
 # or shown in output.
@@ -38,9 +40,10 @@ command -v curl >/dev/null 2>&1 || fail "curl is not available."
 command -v tar  >/dev/null 2>&1 || fail "tar is not available."
 
 INSTALLER_ARGS=()
-MODE=menu
+MODE=direct
 while (( $# )); do
     case "$1" in
+        --menu)         MODE=menu ;;
         --all)          MODE=direct ;;
         --only)         MODE=direct; INSTALLER_ARGS+=(--only "${2:?--only needs a list}"); shift ;;
         --only=*)       MODE=direct; INSTALLER_ARGS+=(--only "${1#*=}") ;;
@@ -120,9 +123,14 @@ say "Package saved to $TARGET"
 # ------------------------------------------------------------------ install --
 case "$MODE" in
     none)
-        say "Done. Run the setup menu any time with: bash $TARGET/Install-Eglantine-GUI.sh" ;;
+        say "Done. Install it with: bash $TARGET/Install-Eglantine-Batocera-Compatibility.sh" ;;
     direct)
-        bash "$TARGET/Install-Eglantine-Batocera-Compatibility.sh" "${INSTALLER_ARGS[@]}" ;;
+        bash "$TARGET/Install-Eglantine-Batocera-Compatibility.sh" "${INSTALLER_ARGS[@]}" && rc=0 || rc=$?
+        if (( rc == 0 )); then
+            say "Done. Restart EmulationStation (or reboot), then open Switch 2 Manager from F1"
+            say "for updates, artwork, settings and checking this computer."
+        fi
+        exit "$rc" ;;
     update)
         # Scripts, menus and configs only; downloaded emulators and settings stay.
         bash "$TARGET/Install-Eglantine-Batocera-Compatibility.sh" --no-download && rc=0 || rc=$?

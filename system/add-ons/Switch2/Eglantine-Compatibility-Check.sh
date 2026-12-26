@@ -140,7 +140,7 @@ for kind in standard pgo pokedinner lichii_standard lichii_pgo orchid_standard o
     warn "$kind not installed (optional)"
   fi
 done
-(( any )) || fail "No emulator build installed. Use 'Install / repair' in the setup menu."
+(( any )) || fail "No emulator build installed. Use Switch 2 Manager > Update everything to download them."
 
 hdr "Keys, firmware, games"
 # Each emulator keeps its own keys and firmware, in the folder it uses: one check per folder.

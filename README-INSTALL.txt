@@ -26,10 +26,12 @@ INSTALL
    /userdata/Switch-2-for-Batocera-main (that is the folder GitHub's
    "Download ZIP" creates; do not extract it directly into /userdata).
 2. From the Batocera terminal (or F1 file manager > Applications > xterm):
-     bash /userdata/Switch-2-for-Batocera-main/Install-Eglantine-GUI.sh
-3. Choose "Install / repair". Downloads show live progress.
-4. Choose "Open emulator window" to install your keys and firmware.
-   Controllers need no setup: the ones configured in Batocera are used.
+     bash /userdata/Switch-2-for-Batocera-main/Install-Eglantine-Batocera-Compatibility.sh
+   It installs the add-on with all ten builds (add --only pgo,lichii_pgo for
+   just Eglantine PGO and Lichii PGO). Downloads show live progress.
+3. Open F1 > Applications > Eglantine (or Lichii) to install your keys and
+   firmware. Controllers need no setup: the ones configured in Batocera are used.
+4. Everything else is in F1 > Applications > Switch 2 Manager.
 5. Restart EmulationStation (Main menu > Quit > Restart EmulationStation).
 
 Games start through Batocera's own emulator launcher, so HOTKEY+START exits
@@ -53,11 +55,11 @@ Switch 2 logo (into every installed theme) back into place at startup. It only c
 /userdata; nothing is copied into the system and no overlay is saved.
 The installer tries to switch it on; if the shortcuts or logo are missing
 after a reboot, turn on "switch2" in Main menu > System settings > Services.
-Keep the extracted folder if you want the setup menu later (updates, default
-build, verification); otherwise extract the ZIP again when you need it.
+You don't need to keep the extracted folder: Switch 2 Manager updates the
+add-on and the emulators.
 
 UNINSTALL
-F1 > Applications > Switch 2 Uninstall, or the setup menu's "Uninstall", or:
+F1 > Applications > Switch 2 Uninstall, or:
   bash /userdata/system/add-ons/Switch2/Uninstall-Switch2.sh
 It asks whether to delete the downloaded emulators and your Switch 2 options.
 It never deletes your games, keys, firmware, saves (/userdata/saves/switch2),
@@ -143,8 +145,7 @@ Settings live in /userdata/system/add-ons/Switch2/updater.conf:
 The old Eglantine-Updater.py and Lichii-Updater.py commands still work.
 
 TROUBLESHOOTING
-- Switch 2 Manager > Check this computer (or setup menu > "Run
-  verification") checks glibc, GPU/Vulkan, RAM, Batocera's launcher, builds,
+- Switch 2 Manager > Check this computer checks glibc, GPU/Vulkan, RAM, Batocera's launcher, builds,
   keys, firmware, saves and your game folders.
 - Switch 2 Manager > Show the last game log, or read
   /userdata/system/logs/switch2-launch.log

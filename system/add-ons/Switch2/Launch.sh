@@ -125,7 +125,7 @@ if [[ "${AUTO_UPDATE:-0}" == 1 && -n "$PYTHON" && -f "$UPDATER" ]]; then
     fi
 fi
 
-[[ -f "$EMULATOR" ]] || fail "Not installed: $EMULATOR. Run the setup menu (Install-Eglantine-GUI.sh) or: python3 $UPDATER --install-missing --only $BUILD"
+[[ -f "$EMULATOR" ]] || fail "Not installed: $EMULATOR. Download it with Switch 2 Manager > Update everything, or: python3 $UPDATER --install-missing --only $BUILD"
 [[ -x "$EMULATOR" ]] || chmod +x "$EMULATOR" 2>/dev/null || fail "Cannot make executable: $EMULATOR"
 
 # ------------------------------------------------------------ game path --

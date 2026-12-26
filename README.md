@@ -44,13 +44,16 @@ of them.
 
 ![F1 Applications menu](docs/images/f1.png)
 
-**Switch 2 Manager**: artwork, updates, a computer check, logs and settings in one window that works with a controller.
+**Switch 2 Manager**: artwork, updates, a computer check, logs, shader caches and settings in one window that works
+with a controller.
 
 ![Switch 2 Manager](docs/images/manager.png)
 
-Clicking Eglantine or Lichii asks which build to open: Eglantine offers Standard, PGO, PokeDinner, Orchid, Orchid PGO and Eden NX2; Lichii offers Standard, PGO, Fritchii and Hortensia PGO. Only the builds you've downloaded are listed, and if just one is installed it opens straight away.
+Clicking Eglantine or Lichii asks which build to open, each with its own icon (taken from the build you installed):
+Eglantine offers Standard, PGO, PokeDinner, Orchid, Orchid PGO and Eden NX2; Lichii offers Standard, PGO, Fritchii
+and Hortensia PGO. Only the builds you've downloaded are listed, and if just one is installed it opens straight away.
 
-<img src="docs/images/chooser.png" alt="Build chooser" width="460">
+![Build choosers](docs/images/chooser.png)
 
 ## Emulator builds
 
@@ -67,10 +70,12 @@ Clicking Eglantine or Lichii asks which build to open: Eglantine offers Standard
 | Eden NX2 | [eden-nx2/eden-nx2](https://github.com/eden-nx2/eden-nx2/releases) (Eden with Switch 2 support, continued from Eglantine and Lichii; built-in GameBanana mod store, Switch 2 Pro Controller over USB) | `eden_nx2.AppImage` |
 | Hortensia PGO | [justr4mzi/hortensia](https://github.com/justr4mzi/hortensia/releases) (Lichii as of build 316, Nov 2026, with fixes from other forks merged in: frameskip, a Pokémon Pokopia photo fix, BC-250 memory tweaks; it has no standard Linux build) | `hortensia_pgo.AppImage` |
 
-Builds are downloaded from those official release pages by the installer, never bundled here. **New emulators
-come with Update everything**: when the add-on gains one (Eden NX2 and Hortensia were added in December 2026), the
-next update says which ones and asks first (*Download them* or *Not now*, which asks again next time). Once you
-have them, a build you delete isn't downloaded again. PGO builds are usually the fastest. Updates always take each project's newest release that has a Linux build, which for Eglantine means its daily builds rather than its first stable release (v0.1.0). On ARM (aarch64) Batocera, the ARM versions of Eglantine and Lichii are used; PokeDinner, Orchid and Fritchii have no ARM builds and are skipped there.
+Builds are downloaded from those official release pages, never bundled here. PGO builds are usually the fastest.
+Each emulator follows its newest builds by default, or only its releases if you choose
+[stable](#updating). **New emulators come with Update everything**: when the add-on gains one (Eden NX2 and
+Hortensia PGO were added in December 2026), the next update says which ones and asks first (see
+[Updating](#updating)). On ARM (aarch64) Batocera, the ARM versions of Eglantine, Lichii, Eden NX2 and Hortensia PGO
+are used; PokeDinner, Orchid and Fritchii have no ARM builds and are skipped there.
 
 > [!NOTE]
 > **Each emulator keeps its own folder** for keys, firmware and settings: `eglantine`, `lichii`, `orchid`,
@@ -81,9 +86,11 @@ have them, a build you delete isn't downloaded again. PGO builds are usually the
 > emulator**). Copying leaves the `eden` folder as it is. Orchid keeps using `eden` if you had it.
 > The add-on finds the folder each build really uses, so ES settings and controllers always reach the right one.
 > **Saves are shared**: every build except Fritchii keeps them in `/userdata/saves/switch2/eden`, so a game's saves
-> follow it from one emulator to another; Fritchii's are in `/userdata/saves/switch2/fritchii`. Set up keys and
-> firmware once in each emulator you use (F1 > Eglantine or Lichii, then the build); Hortensia offers to import them
-> from Lichii or Eglantine on its first start. Fritchii's AppImage can also update itself.
+> follow it from one emulator to another; Fritchii's are in `/userdata/saves/switch2/fritchii`. A build that starts
+> fresh needs your keys and firmware set up in it (F1 > Eglantine or Lichii, then the build). Fritchii's AppImage can
+> also update itself.
+
+<img src="docs/images/first-start.png" alt="First start: bring your Eden data along" width="600">
 
 ## Requirements
 
@@ -101,7 +108,8 @@ On Batocera (terminal or SSH), run:
 curl -fsSL https://raw.githubusercontent.com/rmach89/Switch-2-for-Batocera/main/install.sh | bash
 ```
 
-The installer downloads the package, keeps a copy in `/userdata/Switch-2-for-Batocera`, and opens the setup menu. Choose **Install / repair**, then:
+The installer downloads the package, keeps a copy in `/userdata/Switch-2-for-Batocera`, and installs the add-on
+with all ten builds, with no questions. Then:
 
 1. Open **F1 > Applications > Eglantine** (or Lichii) once to install your keys and firmware.
 2. Restart EmulationStation (*Main menu > Quit > Restart EmulationStation*) so the Nintendo Switch 2 system and its options appear.
@@ -109,15 +117,15 @@ The installer downloads the package, keeps a copy in `/userdata/Switch-2-for-Bat
 
 Controllers need no setup: the ones configured in Batocera are used.
 
-To install without menus, add options after `bash -s --`:
+To install only some builds, add options after `bash -s --`:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/rmach89/Switch-2-for-Batocera/main/install.sh | bash -s -- --only pgo,lichii_pgo   # Eglantine PGO and Lichii PGO
-curl -fsSL https://raw.githubusercontent.com/rmach89/Switch-2-for-Batocera/main/install.sh | bash -s -- --all                   # all ten builds
 curl -fsSL https://raw.githubusercontent.com/rmach89/Switch-2-for-Batocera/main/install.sh | bash -s -- --download-only         # fetch now, install later
 ```
 
-After that, use **F1 > Applications > Switch 2 Manager > Update everything** to keep the add-on and emulators current (running the same command again also works). The setup menu stays available at `bash /userdata/Switch-2-for-Batocera/Install-Eglantine-GUI.sh`.
+After that, everything is in **F1 > Applications > Switch 2 Manager**: **Update everything** keeps the add-on and
+emulators current (running the same command again also works).
 
 <details>
 <summary>If this repo is private</summary>
@@ -144,17 +152,14 @@ The token is only used for the downloads and is never saved by the installer. Ne
 2. Extract it. You get a folder named `Switch-2-for-Batocera-main`. Keep it as its **own folder**; don't move its contents straight into `/userdata` (the installer stops if you do).
 3. Open a terminal (F1 > Applications > xterm, or SSH) and run:
    ```bash
-   bash /userdata/Switch-2-for-Batocera-main/Install-Eglantine-GUI.sh
+   bash /userdata/Switch-2-for-Batocera-main/Install-Eglantine-Batocera-Compatibility.sh
    ```
-4. Choose **Install / repair**. You can download all ten builds, or just Eglantine PGO and Lichii PGO.
+4. It installs the add-on with all ten builds. Add `--only pgo,lichii_pgo` for just Eglantine PGO and Lichii PGO,
+   or `--no-download` for the scripts only (Update everything downloads the emulators later).
 5. Open **F1 > Applications > Eglantine** (or Lichii) once to install your keys and firmware.
 6. Restart EmulationStation.
 
-Non-interactive install:
-
-```bash
-bash Install-Eglantine-Batocera-Compatibility.sh [--no-download] [--only pgo,lichii_pgo]
-```
+You don't need to keep the extracted folder afterwards.
 
 ### Boot service
 
@@ -165,7 +170,8 @@ Batocera rebuilds `/usr/share` at every boot. A small service, `/userdata/system
 **F1 > Applications > Switch 2 Manager** opens one window for everything after installing. It works with a
 controller as well as a mouse and keyboard: A goes ahead, B cancels, X closes, Y does the window's extra button,
 L1/R1 move between parts of a window and Start (Plus) ticks a box. The front page shows the add-on's version,
-whether an update is waiting, and how many games have no artwork yet.
+whether an update is waiting, the default emulator, and how many games have no artwork yet. Long jobs show a red
+progress bar with what's being done and how far along it is.
 
 - **Get artwork and details for my games**: artwork, descriptions, dates and genres for the games you pick (see below).
 - **Update everything**: the add-on, then every installed emulator build (see [Updating](#updating)).
@@ -289,9 +295,9 @@ A game's choice from an earlier version (its EMULATOR BUILD option) still counts
 | Menu | Options |
 |---|---|
 | System | game version (newest update or base), updates and DLC from the games folder, console mode, memory layout, language, region |
-| Graphics | graphics API, resolution, VSync, upscaling filter, FSR sharpness, anti-aliasing, aspect ratio, frame generation |
-| Advanced graphics | GPU and DMA accuracy, asynchronous shaders, disk shader cache, anisotropic filtering, ASTC, VRAM, video decoding, frame pacing, extended dynamic state |
-| CPU | CPU accuracy, multicore, speed limit |
+| Graphics | graphics API, resolution, VSync, upscaling filter, FSR sharpness, anti-aliasing, aspect ratio, frame generation (type and multiplier) |
+| Advanced graphics | GPU and DMA accuracy, asynchronous shaders, disk shader cache, anisotropic filtering, ASTC decoding and recompression, VRAM usage, video decoding (NVDEC), frame pacing, extended dynamic state |
+| CPU | CPU accuracy, multicore CPU emulation, speed limit |
 | Game fixes | Mario Kart World frame rate (60 FPS with Lichii, dynamic 30-60, or 30), Hyrule Warriors: Age of Imprisonment frame rate, Ocarina of Time anti-aliasing (Lichii) |
 | Controls | controller setup (automatic or the emulator's own), controller type (Pro Controller or Dual Joy-Cons), mouse as a USB mouse, Joy-Con 2 mouse (right or left Joy-Con, Lichii), the mouse button for both Joy-Cons as mice (Lichii) |
 | Batocera's own | power mode, CPU cores (fast cores only), TDP, platform profile, video mode |
@@ -341,13 +347,25 @@ and linked into the themes; uninstalling takes them away again.
 
 ## Updating
 
-**Switch 2 Manager > Update everything** updates everything in one go, right in the window, with each step on a progress bar: first the add-on itself from this repo, then every emulator build you have installed. It shows a summary when it's done and keeps a log at `/userdata/system/add-ons/Switch2/update.log`.
+**Switch 2 Manager > Update everything** updates everything in one go, right in the window: first the add-on itself
+from this repo, then every emulator build you have installed. The progress bar shows each step and download with a
+percentage. It shows a summary when it's done, including any build that had no download for this computer, and keeps
+a log at `/userdata/system/add-ons/Switch2/update.log`. With no emulators installed yet, it downloads them all.
+
+<img src="docs/images/update.png" alt="Update everything" width="620">
+
+**New emulators.** When the add-on gains an emulator you don't have, the next Update everything lists it before
+anything downloads: *Download them*, or *Not now* (the rest is updated, and the next update asks again). Once you
+have it, a build you delete isn't downloaded again.
+
+<img src="docs/images/new-emulators.png" alt="New emulators" width="560">
+
 
 - No token is needed while this repo is public. If it's private, it asks for your read-only GitHub token and can remember it on that Batocera (stored readable only by root in the add-on folder, deleted on uninstall). Leave it empty to update only the emulators.
 - If a remembered token stops working (expired or deleted), it offers to forget it so you're asked for a new one.
-- The same thing is in the setup menu as **Update everything**. Add-on updates need an install done with the curl command; a zip install can still update its emulators.
+- Add-on updates need an install done with the curl command; a zip install can still update its emulators.
 
-To update only the emulators, use the setup menu's **Update emulators only**, or:
+To update only the emulators from a terminal:
 
 ```bash
 python3 /userdata/system/add-ons/Switch2/Switch2-Updater.py --check
@@ -373,7 +391,7 @@ auto_update=0         # 1 = check the launched build once a day at game start
 
 ## Uninstall
 
-**F1 > Applications > Switch 2 Uninstall**, the setup menu's **Uninstall**, or:
+**F1 > Applications > Switch 2 Uninstall**, or:
 
 ```bash
 bash /userdata/system/add-ons/Switch2/Uninstall-Switch2.sh
@@ -383,7 +401,7 @@ It asks before deleting the downloaded emulators and your Switch 2 options. It n
 
 ## Troubleshooting
 
-- **Switch 2 Manager > Check this computer** (or the setup menu's **Run verification**) checks glibc, GPU and Vulkan, RAM, Batocera's launcher, installed builds, keys, firmware, saves, game folders, shortcuts and the boot service.
+- **Switch 2 Manager > Check this computer** checks glibc, GPU and Vulkan, RAM, Batocera's launcher, installed builds, keys, firmware, saves, game folders, shortcuts and the boot service.
 - If a game doesn't start, EmulationStation shows why. The last launch is logged to `/userdata/system/logs/switch2-launch.log` (**Switch 2 Manager > Show the last game log**).
 - A problem with the add-on itself: **Switch 2 Manager > Send a log to the developer**. Problems inside a game go to the emulator's own GitHub page.
 - After installing or updating, restart EmulationStation if the Switch 2 system or its options look out of date.
@@ -394,13 +412,16 @@ It asks before deleting the downloaded emulators and your Switch 2 options. It n
 
 ## Known limits
 
-- Tested in a simulated Batocera layout, not yet on real hardware: in particular Batocera's launcher taking the add-on's plug-in (built the same way as PS5 on Batocera's) and the automatic controller mapping.
+- Switch 2 Manager, the F1 menus and updating are in use on a real Batocera PC. Starting games through Batocera's
+  launcher plug-in (built the same way as PS5 on Batocera's) and the automatic controller mapping follow Batocera's
+  own code but haven't been confirmed on many machines yet.
 - Folder names were read from each emulator's source: Eglantine `eglantine`, Lichii `lichii`, Eden NX2 `eden-nx2`,
   Hortensia `hortensia`, Orchid `orchid` (or `eden` if you had it). Fritchii's (`fritchii`) and PokeDinner's
   (tried as `pokedinner`, then `eglantine`, then `eden`) couldn't be read from their source; the launch log names the
   folder used (`Emulator folder:`), which is the thing to check if ES settings don't reach one of them.
-- Eden NX2 and Hortensia were added in December 2026 from their published build scripts and haven't been tried on
-  Batocera yet. Hortensia's last source change was 18 November 2026.
+- Hortensia's last source change was 18 November 2026, so most of it is an older Lichii; current Lichii is the better
+  choice unless you need what only Hortensia has (frameskip, the Pokémon Pokopia photo fix). It publishes no
+  standard Linux build, only PGO.
 - The automatic controller setup is written from Batocera's button numbers and hasn't been tried on every controller yet; if a button is wrong, set **Controllers** to *Keep the emulator's own* and map it in the emulator's window.
 - Theme artwork follows each theme's own Switch (or Wii U, Wii, GameCube, N64) pictures; a theme with none of those gets only the logo and background placed by folder name.
 - The game fixes and the Joy-Con 2, Joy-Con 2 mouse and microphone settings are Lichii's (the frame-rate modes other than 60 FPS also work in Eglantine); other builds ignore them.
@@ -425,9 +446,10 @@ bash    $A/Eglantine-Compatibility-Check.sh    # the computer check
 python3 $A/Switch2-Updater.py --check          # which emulator builds have updates
 ```
 
-`install.sh` takes options after `bash -s --`: `--only pgo,lichii_pgo` or `--all` install without menus,
-`--no-download` installs only the scripts, `--update` updates the add-on and keeps settings and emulators, and
-`--check` exits 10 when a newer add-on version is out.
+`install.sh` installs everything with no questions. Options go after `bash -s --`: `--only pgo,lichii_pgo` installs
+only those builds, `--no-download` installs only the scripts, `--update` updates the add-on and keeps settings and
+emulators, `--check` exits 10 when a newer add-on version is out, and `--menu` opens the old text setup menu
+instead.
 
 ## Settings files
 
@@ -478,7 +500,7 @@ it. After changing the worker, redeploy it.
 
 ```
 install.sh                                  one-command installer (curl ... | bash)
-Install-Eglantine-GUI.sh                    setup menu
+Install-Eglantine-GUI.sh                    old text setup menu (only with install.sh --menu)
 Install-Eglantine-Batocera-Compatibility.sh installer
 system/add-ons/Switch2/                     launcher, updater, settings helper, checker,
                                             F1 shortcut scripts, uninstaller, icons,
@@ -495,8 +517,10 @@ system/services/switch2                     boot service (symlinks only)
 
 - The emulators are the work of their own developers: [Eglantine](https://github.com/Eglantine-Community/Eglantine),
   [Lichii](https://github.com/zortos293/Lichii), [Orchid](https://github.com/MythosOfs/Orchid),
-  [Fritchii](https://github.com/Frizti/Fritchii) and PokeDinner, all descended from Eden. This add-on only downloads
-  their official releases and starts them; it contains no emulator code.
+  [Fritchii](https://github.com/Frizti/Fritchii), [Eden NX2](https://github.com/eden-nx2/eden-nx2),
+  [Hortensia](https://github.com/justr4mzi/hortensia) and PokeDinner, all descended from Eden. This add-on only
+  downloads their official releases and starts them; it contains no emulator code. The build lists show each
+  emulator's own icon, taken from the copy you installed.
 - Switch 2 Manager's artwork scraper, windows, theme artwork and Batocera launcher plug-in are ported from
   [PS5 on Batocera](https://github.com/rmach89/ps5bato). Artwork details from RAWG: [rawg.io](https://rawg.io).
 - Licensed under the GNU General Public License, version 2 or later (GPL-2.0-or-later), the same as PS5 on
