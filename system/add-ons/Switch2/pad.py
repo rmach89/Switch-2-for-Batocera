@@ -136,3 +136,11 @@ def run():
             if direction in arrows and time.monotonic() >= due:
                 press(arrows[direction])
                 held[path][1] = time.monotonic() + REPEAT
+
+
+if __name__ == "__main__":
+    # pad.py <window command...>: runs it with the controller working its window (A = Enter, B = Esc)
+    import subprocess
+    import sys
+    start()
+    sys.exit(subprocess.run(sys.argv[1:], check=False).returncode)

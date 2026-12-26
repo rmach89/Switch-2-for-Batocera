@@ -55,6 +55,16 @@ and Hortensia PGO. Only the builds you've downloaded are listed, and if just one
 
 ![Build choosers](docs/images/chooser.png)
 
+**Switch 2 Apps in EmulationStation**: a folder at the top of the Switch 2 list opens the emulators' windows and
+Switch 2 Manager without leaving EmulationStation, each with its own case, logo and description. Unlike the F1 menu,
+every emulator has its own entry: Eglantine, PokeDinner, Orchid, Eden NX2, Lichii, Fritchii and Hortensia. Only the
+ones you've downloaded are shown, and Eglantine, Lichii and Orchid ask for Standard or PGO when you have both. The
+controller works the chooser, **Hotkey + Start** closes an emulator's window, and EmulationStation comes back when it
+closes. Choose which entries show, or turn the folder off, in **Switch 2 Manager > Settings > Switch 2 Apps in
+EmulationStation**.
+
+![Switch 2 Apps](docs/images/apps.png)
+
 ## Emulator builds
 
 | Build | Source | Saved as |
@@ -189,8 +199,8 @@ progress bar with what's being done and how far along it is.
 - **Settings**: artwork sites and logins, combined picture style, default emulator, **emulator builds** (stable or
   nightly, per emulator), **controllers and microphone** (Switch 2 Joy-Con direct and microphone volume, both
   Lichii), **updates and DLC** (use update and DLC files from the games folder without installing them; the same
-  setting as UPDATES AND DLC in EmulationStation), emulator updates when a game starts, and window style (system,
-  dark or light).
+  setting as UPDATES AND DLC in EmulationStation), emulator updates when a game starts, **Switch 2 Apps in
+  EmulationStation** (which entries the folder shows), and window style (system, dark or light).
 
 The send-log window also has an **Emulator bug reports** button. Lichii makes its own full report for problems
 inside a game (Ctrl+F12 during the game, or *Help > Report a Bug*: one zip with logs, settings, a screenshot and
@@ -440,6 +450,7 @@ python3 $A/switch2.py link-saves               # move saves to /userdata/saves/s
 python3 $A/switch2.py theme-art [--remove]     # add Switch 2 artwork to every theme (or take it away)
 python3 $A/switch2.py clear-shaders [ID ...] [--driver]   # delete shader caches (of these title IDs; all if none)
 python3 $A/switch2.py data-folder lichii_pgo   # the folder a build keeps its keys and settings in
+python3 $A/switch2.py es-apps [--remove]       # make the Switch 2 Apps folder again (or take it away)
 python3 $A/switch2-launch.py stop              # end the running game (what Hotkey + Start does)
 bash    $A/Update-Switch2.sh                   # update the add-on and the emulators (asks in the terminal)
 bash    $A/Eglantine-Compatibility-Check.sh    # the computer check
@@ -459,7 +470,7 @@ Switch 2 Manager writes these for you; they are plain text if you want to look.
 |---|---|
 | `updater.conf` | emulator builds: `channel` (stable or nightly, also per emulator), `lichii_tag`, `auto_update`, the release pages to use |
 | `scraper.conf` | artwork sites and their order, your logins for them, combined picture style, which pictures to keep |
-| `switch2.conf` | `WINDOW_THEME` (system, dark, light); `BATOCERA_LAUNCHER=no` to start games without Batocera's launcher; `SDL_...` or `QT_...` lines are passed to the emulator; `ARTWORK_RELAY` and `LOG_RELAY` to use another relay |
+| `switch2.conf` | `WINDOW_THEME` (system, dark, light); `es_apps_hidden` (entries left out of the Switch 2 Apps folder); `BATOCERA_LAUNCHER=no` to start games without Batocera's launcher; `SDL_...` or `QT_...` lines are passed to the emulator; `ARTWORK_RELAY` and `LOG_RELAY` to use another relay |
 | `selected-emulator` | the default build when EmulationStation has none set |
 
 Game and system options chosen in EmulationStation live in Batocera's own `/userdata/system/batocera.conf`
@@ -508,7 +519,8 @@ system/add-ons/Switch2/                     launcher, updater, settings helper, 
                                             scraper.py, mix.py, pad.py) and mix/ templates,
                                             game start (switch2-launch.py, Launch.sh,
                                             switch2-pads.py, power.py), launcher/ plug-ins,
-                                            theme artwork (switch2_themes.py, assets/theme/)
+                                            theme artwork (switch2_themes.py, assets/theme/),
+                                            Switch 2 Apps cases and logos (assets/apps/)
 system/configs/emulationstation/            Switch 2 system and per-game options
 system/services/switch2                     boot service (symlinks only)
 ```

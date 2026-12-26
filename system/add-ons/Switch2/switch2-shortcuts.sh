@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Creates the F1 menu shortcuts: Eglantine, Lichii, Switch 2 Manager and
 # Switch 2 Uninstall,
-# each with its own bundled icon (assets/icon-*.png). Run by the installer and
+# each with its own bundled icon (assets/icon-*.png), and the Switch 2 Apps
+# folder in EmulationStation's Switch 2 list. Run by the installer and
 # after emulator updates; safe to run any time.
 set -u
 USERDATA="${USERDATA:-/userdata}"
@@ -44,6 +45,9 @@ desktop switch2-uninstall.desktop "Switch 2 Uninstall" \
 for old in switch2-setup.desktop switch2-update.desktop switch2-settings.desktop; do
     rm -f "$APPS_USER/$old" "$APPS_SYS/$old" 2>/dev/null
 done
+
+# The Switch 2 Apps folder in EmulationStation, with its artwork.
+USERDATA="$USERDATA" python3 "$DEST/switch2.py" es-apps >/dev/null 2>&1 || true
 
 # /usr/share/applications is rebuilt every boot; the "switch2" service
 # symlinks these shortcuts into it at startup. Refresh the links now too.

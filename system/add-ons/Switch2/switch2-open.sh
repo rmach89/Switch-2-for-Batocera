@@ -3,6 +3,9 @@
 # Opens Eglantine or Lichii from the F1 menu, asking which build first.
 #   switch2-open.sh eglantine    Standard / PGO / PokeDinner / Orchid / Orchid PGO / Eden NX2
 #   switch2-open.sh lichii       Standard / PGO / Fritchii / Hortensia PGO
+# From EmulationStation's Switch 2 Apps (SWITCH2_FOREGROUND=1) each emulator has
+# its own entry instead, so eglantine and lichii are only their Standard and PGO:
+#   switch2-open.sh eglantine|pokedinner|orchid|eden_nx2|lichii|fritchii|hortensia
 # Only installed builds are offered; with just one installed it opens directly.
 # Uses a zenity/yad window when available, otherwise a small terminal menu.
 set -u
@@ -10,23 +13,36 @@ DEST="${EGLANTINE_ADDON_DIR:-/userdata/system/add-ons/Switch2}"
 FAMILY="${1:-eglantine}"
 MODE="${2:-}"
 
-case "$FAMILY" in
-    eglantine) TITLE="Eglantine"
+ICON="$DEST/assets/icon-$FAMILY.png"
+case "${SWITCH2_FOREGROUND:-0}:$FAMILY" in
+    1:eglantine)  TITLE="Eglantine"; FILES=(eglantine_standard eglantine_pgo); LABELS=("Standard" "PGO (faster on most CPUs)") ;;
+    1:lichii)     TITLE="Lichii"; FILES=(lichii_standard lichii_pgo); LABELS=("Standard" "PGO (faster on most CPUs)") ;;
+    *:orchid)     TITLE="Orchid"; FILES=(orchid_standard orchid_pgo); LABELS=("Standard" "PGO (faster on most CPUs)") ;;
+    *:hortensia)  TITLE="Hortensia"; FILES=(hortensia_standard hortensia_pgo); LABELS=("Standard" "PGO") ;;
+    *:pokedinner) TITLE="PokeDinner"; FILES=(eglantine_pokedinner); LABELS=("PokeDinner") ;;
+    *:eden_nx2)   TITLE="Eden NX2"; FILES=(eden_nx2); LABELS=("Eden NX2") ;;
+    *:fritchii)   TITLE="Fritchii"; FILES=(fritchii); LABELS=("Fritchii") ;;
+    *:eglantine) TITLE="Eglantine"
                FILES=(eglantine_standard eglantine_pgo eglantine_pokedinner orchid_standard orchid_pgo eden_nx2)
                LABELS=("Standard" "PGO (faster on most CPUs)" "PokeDinner" "Orchid (fork, AMD fixes)" "Orchid PGO"
                        "Eden NX2 (own keys, mod store)") ;;
-    lichii)    TITLE="Lichii"
+    *:lichii)  TITLE="Lichii"
                FILES=(lichii_standard lichii_pgo fritchii hortensia_pgo)
                LABELS=("Standard" "PGO (faster on most CPUs)" "Fritchii (fork, own keys and saves)"
                        "Hortensia PGO (older Lichii + frameskip, Pokopia fix)") ;;
-    *) echo "Usage: $0 eglantine|lichii"; exit 2 ;;
+    *) echo "Usage: $0 eglantine|pokedinner|orchid|eden_nx2|lichii|fritchii|hortensia"; exit 2 ;;
 esac
+[[ -f "$ICON" ]] || ICON="$DEST/assets/icon-switch2.png"
 
 # yad first: it shows each build's icon (zenity's lists can't show pictures) and
 # Switch 2 Manager uses it too; zenity only when yad is missing.
 GUI=""
 command -v yad >/dev/null 2>&1 && GUI=yad
 [[ -z "$GUI" ]] && command -v zenity >/dev/null 2>&1 && GUI=zenity
+# Opened from EmulationStation (Switch 2 Apps): the controller works the windows.
+if [[ "${SWITCH2_FOREGROUND:-0}" == 1 && "$GUI" == yad ]]; then
+    yad() { python3 "$DEST/pad.py" yad "$@"; }
+fi
 TUI=text
 command -v dialog >/dev/null 2>&1 && TUI=dialog
 [[ $TUI == text ]] && command -v whiptail >/dev/null 2>&1 && TUI=whiptail
@@ -131,9 +147,11 @@ BUILD="$(build_of "${FILES[$PICK]}")"
 # so ask here first.
 if python3 "$DEST/switch2.py" first-start "$BUILD" check 2>/dev/null; then
     how=""
+    NAME="${LABELS[$PICK]%% (*}"
+    case "$NAME" in Standard) NAME="$TITLE" ;; PGO) NAME="$TITLE PGO" ;; esac
     if command -v yad >/dev/null 2>&1; then
-        yad --title="${LABELS[$PICK]}" --window-icon="$DEST/assets/icon-$FAMILY.png" --center --width=600 \
-            --text="$(printf '<b>%s is starting for the first time</b>\n\nIt keeps its own folder now. Bring your Eden data along (keys, firmware, saves and\nsettings)? Copying leaves Eden'"'"'s folder as it is.' "${LABELS[$PICK]%% (*}")" \
+        yad --title="$NAME" --window-icon="$ICON" --center --width=600 \
+            --text="$(printf '<b>%s is starting for the first time</b>\n\nIt keeps its own folder now. Bring your Eden data along (keys, firmware, saves and\nsettings)? Copying leaves Eden'"'"'s folder as it is.' "$NAME")" \
             --button="Ask in the emulator:2" --button="Start fresh:1" --button="Copy my Eden data:0"
         case $? in 0) how=copy ;; 1) how=fresh ;; esac
     fi
@@ -141,11 +159,16 @@ if python3 "$DEST/switch2.py" first-start "$BUILD" check 2>/dev/null; then
         out="$(python3 "$DEST/switch2.py" first-start "$BUILD" "$how" 2>&1)"; rc=$?
         printf '%s\n' "$out" >>"$LOG_DIR/switch2-desktop.log"
         if (( rc != 0 )) && command -v yad >/dev/null 2>&1; then
-            yad --title="${LABELS[$PICK]}" --center --width=560 --button=OK:0 \
+            yad --title="$NAME" --center --width=560 --button=OK:0 \
                 --text="$(printf 'Eden'"'"'s data couldn'"'"'t be copied:\n%s\n\nThe emulator will ask itself. If it looks frozen, its question is behind it: press Alt+Tab.' "$out")"
         fi
     fi
 fi
 python3 "$DEST/switch2.py" link-saves "$BUILD" >>"$LOG_DIR/switch2-desktop.log" 2>&1 || true
+# From EmulationStation: wait for the window to close, so ES comes back afterwards.
+if [[ "${SWITCH2_FOREGROUND:-0}" == 1 ]]; then
+    "$APP" </dev/null >>"$LOG_DIR/switch2-desktop.log" 2>&1
+    exit 0
+fi
 setsid "$APP" </dev/null >>"$LOG_DIR/switch2-desktop.log" 2>&1 &
 exit 0

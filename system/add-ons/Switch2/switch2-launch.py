@@ -41,8 +41,8 @@ ERROR_FILE = Path(os.environ.get("SWITCH2_ERROR_FILE", "/tmp/launch_error.log"))
 SYSTEM = "switch2"
 
 # ES emulator -> its cores, which are the add-on's builds; the first is the emulator's default
-EMULATORS = {"eglantine": ("standard", "pgo", "pokedinner", "orchid_standard", "orchid_pgo"),
-             "lichii": ("lichii_standard", "lichii_pgo", "fritchii")}
+EMULATORS = {"eglantine": ("standard", "pgo", "pokedinner", "orchid_standard", "orchid_pgo", "eden_nx2"),
+             "lichii": ("lichii_standard", "lichii_pgo", "fritchii", "hortensia_pgo", "hortensia_standard")}
 BUILDS = {core for cores in EMULATORS.values() for core in cores}
 
 
@@ -142,6 +142,46 @@ def stop_command():
     return f"{sys.executable} {HOME / 'switch2-launch.py'} stop"
 
 
+# ------------------------------------------------------- Switch 2 Apps
+
+APPS = ("eglantine", "pokedinner", "orchid", "eden_nx2", "lichii", "fritchii", "hortensia")
+
+
+def open_app(path):
+    """An entry of the Switch 2 Apps folder (made by switch2.py): opens that emulator's window, or Switch 2 Manager,
+    and waits for it to close, so EmulationStation comes back afterwards as after a game."""
+    try:
+        target = Path(path).read_text(encoding="utf-8", errors="replace").strip().lower()
+    except OSError:
+        target = ""
+    if target == "manager":
+        # no exit hotkey: it could cut off an update; the window closes with X
+        return subprocess.run([sys.executable, str(HOME / "switch2-manager")], stdin=subprocess.DEVNULL,
+                              check=False).returncode
+    if target not in APPS:
+        return launch_failed(f"This Switch 2 Apps entry names nothing to open ({target or 'empty'}).")
+    process = None
+
+    def forward(*_):
+        if process is not None and process.poll() is None:
+            stop()
+
+    signal.signal(signal.SIGTERM, forward)
+    hotkeys("--new-context", "switch2", json.dumps({"exit": stop_command()}))
+    try:
+        # a process group of its own, so the exit hotkey ends the window and everything it started
+        process = subprocess.Popen(["bash", str(HOME / "switch2-open.sh"), target], stdin=subprocess.DEVNULL,
+                                   env=dict(os.environ, SWITCH2_FOREGROUND="1"), start_new_session=True)
+        with contextlib.suppress(OSError):
+            RUN.write_text(json.dumps({"pid": process.pid}))
+        process.wait()
+    finally:
+        hotkeys("--default-context")
+        with contextlib.suppress(OSError):
+            RUN.unlink()
+    return 0
+
+
 # ------------------------------------------------------- Batocera's launcher
 
 def launch(arguments):
@@ -151,6 +191,8 @@ def launch(arguments):
         return launch_failed("This Switch 2 game was not found.")
     with contextlib.suppress(OSError):
         ERROR_FILE.unlink()
+    if rom.lower().endswith(".switch2app"):
+        return open_app(rom)
     code = launch_through_batocera(options)
     if code is not None:
         return code

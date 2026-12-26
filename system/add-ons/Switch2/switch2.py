@@ -831,6 +831,106 @@ def remake_mixes(name, report=None):
     return count
 
 
+# ---------------------------------------------------------- Switch 2 Apps
+# A folder at the top of EmulationStation's Switch 2 list that opens the emulators' windows and Switch 2 Manager.
+# Each entry is a small .switch2app file naming what switch2-launch.py opens. (Ported from Switch for Batocera.)
+APPS_FOLDER = "Switch 2 Apps"
+APP_ART = HOME / "assets/apps"
+# (id, name, shown when one of these builds is installed, description). One entry per emulator; only an emulator's
+# own Standard and PGO builds share one (switch2-open.sh asks which).
+_WINDOW = "window: settings, controllers, keys and firmware."
+APPS = (("eglantine", "Eglantine", ("standard", "pgo"), f"Opens Eglantine's {_WINDOW} Asks for Standard or PGO."),
+        ("pokedinner", "PokeDinner", ("pokedinner",), f"Opens PokeDinner's {_WINDOW} An Eglantine fork."),
+        ("orchid", "Orchid", ("orchid_standard", "orchid_pgo"),
+         f"Opens Orchid's {_WINDOW} Asks for Standard or PGO. An Eglantine fork with AMD fixes."),
+        ("eden_nx2", "Eden NX2", ("eden_nx2",), f"Opens Eden NX2's {_WINDOW} It has its own keys and a mod store."),
+        ("lichii", "Lichii", ("lichii_standard", "lichii_pgo"),
+         f"Opens Lichii's {_WINDOW} Asks for Standard or PGO."),
+        ("fritchii", "Fritchii", ("fritchii",),
+         f"Opens Fritchii's {_WINDOW} A Lichii fork with its own keys and saves."),
+        ("hortensia", "Hortensia", ("hortensia_standard", "hortensia_pgo"),
+         f"Opens Hortensia's {_WINDOW} Based on an older Lichii, with frameskip and a Pokopia fix."),
+        ("manager", "Switch 2 Manager", None,
+         "Updates, artwork for your games, a computer check, logs, shader caches and settings."))
+
+
+def available_apps():
+    """[(id, name)]: the entries this computer can have."""
+    installed = set(installed_builds())
+    return [(ident, name) for ident, name, builds, _ in APPS if builds is None or installed & set(builds)]
+
+
+def hidden_apps():
+    return {x.strip() for x in read_conf().get("es_apps_hidden", "").split(",") if x.strip()}
+
+
+def _set_fields(node, fields):
+    for key, value in fields.items():
+        child = node.find(key)
+        if child is None:
+            child = ET.SubElement(node, key)
+        child.text = value
+
+
+def update_es_apps(remove=False):
+    """Makes the Switch 2 Apps entries and their lines in gamelist.xml (only those for ./Switch 2 Apps/ are touched).
+    Returns True when something changed."""
+    if not ROMS.is_dir():
+        return False
+    folder, changed = ROMS / APPS_FOLDER, False
+    hidden = hidden_apps()
+    shown = [] if remove else [app for app in available_apps() if app[0] not in hidden]
+    files = {f"{name}.switch2app": ident for ident, name in shown}
+    if files:
+        folder.mkdir(exist_ok=True)
+    if folder.is_dir():
+        for old in folder.glob("*.switch2app"):
+            if old.name not in files:
+                old.unlink()
+                changed = True
+        for name, ident in files.items():
+            if not (folder / name).is_file() or (folder / name).read_text(errors="replace").strip() != ident:
+                (folder / name).write_text(ident + "\n", encoding="utf-8")
+                changed = True
+        if not files:
+            with contextlib.suppress(OSError):  # something else is in it: leave it
+                folder.rmdir()
+    if not files and not (ROMS / "gamelist.xml").is_file():
+        return changed
+    with gamelist_lock():
+        root = read_gamelist()
+        before = ET.tostring(root)
+        prefix = f"./{APPS_FOLDER}"
+        for node in root.findall("game"):
+            path = node.findtext("path") or ""
+            if path.startswith(prefix + "/") and path.endswith(".switch2app") and path[len(prefix) + 1:] not in files:
+                root.remove(node)
+        descriptions = {ident: text for ident, _, _, text in APPS}
+        for ident, name in shown:
+            path = f"{prefix}/{name}.switch2app"
+            node = next((g for g in root.findall("game") if g.findtext("path") == path), None)
+            if node is None:
+                node = ET.SubElement(root, "game")
+            box, title = APP_ART / f"{ident}-box.png", APP_ART / f"{ident}-logo.png"
+            _set_fields(node, {"path": path, "name": name, "desc": descriptions[ident], "image": str(box),
+                               "thumbnail": str(box), "marquee": str(title), "developer": "Switch 2 for Batocera",
+                               "genre": "Application"})
+        node = next((f for f in root.findall("folder") if f.findtext("path") == prefix), None)
+        if files:
+            if node is None:
+                node = ET.SubElement(root, "folder")
+            # the leading space sorts the folder above the games
+            _set_fields(node, {"path": prefix, "name": f" {APPS_FOLDER}",
+                               "desc": "The emulators' windows and Switch 2 Manager.",
+                               "image": str(APP_ART / "manager-box.png")})
+        elif node is not None:
+            root.remove(node)
+        if ET.tostring(root) != before:
+            write_gamelist(root)
+            changed = True
+    return changed
+
+
 # -------------------------------------------------------------- theme art
 
 THEME_ART = HOME / "theme-art"  # the pictures made for each theme; the themes link to them
@@ -1127,6 +1227,14 @@ def main(arguments):
             return 0
         for name, count in add_theme_art().items():
             print(f"{name}: {count} files added" if count else f"{name}: nothing to add")
+        return 0
+    if command == "es-apps":
+        try:
+            if update_es_apps(remove=arguments[1:2] == ["--remove"]):
+                refresh_game_list()
+        except (AddonError, OSError) as error:
+            print(f"Switch 2 Apps: {error}", file=sys.stderr)
+            return 1
         return 0
     if command == "link-saves":
         for build in arguments[1:] or (installed_builds() or ["standard"]):

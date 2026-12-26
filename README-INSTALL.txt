@@ -31,7 +31,8 @@ INSTALL
    just Eglantine PGO and Lichii PGO). Downloads show live progress.
 3. Open F1 > Applications > Eglantine (or Lichii) to install your keys and
    firmware. Controllers need no setup: the ones configured in Batocera are used.
-4. Everything else is in F1 > Applications > Switch 2 Manager.
+4. Everything else is in F1 > Applications > Switch 2 Manager, also found in
+   the Switch 2 Apps folder at the top of EmulationStation's Switch 2 list.
 5. Restart EmulationStation (Main menu > Quit > Restart EmulationStation).
 
 Games start through Batocera's own emulator launcher, so HOTKEY+START exits

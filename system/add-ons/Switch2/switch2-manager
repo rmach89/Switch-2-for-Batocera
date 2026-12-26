@@ -543,7 +543,7 @@ def settings():
     place = None
     while True:
         code, choice, place = yad_staying(
-            ["--list", "--no-headers", "--width=640", "--height=420", "--separator=", "--column=Setting",
+            ["--list", "--no-headers", "--width=640", "--height=460", "--separator=", "--column=Setting",
              "--text=<b>Settings</b>", "--button=Back:1", "--button=Open:0", *SETTINGS], place)
         if code != 0 or choice not in SETTINGS:
             return
@@ -1035,6 +1035,27 @@ def updates_and_dlc():
         switch2.set_external_content(answer.strip() == "TRUE")
 
 
+def es_apps():
+    """Which entries EmulationStation's Switch 2 Apps folder shows (the F1 menu keeps them all)."""
+    apps, hidden = switch2.available_apps(), switch2.hidden_apps()
+    rows = [value for ident, name in apps for value in ("FALSE" if ident in hidden else "TRUE", name, ident)]
+    code, chosen = yad("--list", "--checklist", "--width=640", "--height=480", "--separator=", "--print-column=3",
+                       "--hide-column=3", "--column=:CHK", "--column=Entry", "--column=Id",
+                       "--text=<b>Switch 2 Apps in EmulationStation</b>\n\nTick the entries the Switch 2 list shows in "
+                       "its Switch 2 Apps folder. Untick all of them\nto turn the folder off. The F1 menu keeps every "
+                       "entry.", "--button=Cancel:1", "--button=Save:0", *rows)
+    if code != 0:
+        return
+    shown = {line.strip() for line in chosen.splitlines() if line.strip()}
+    known = {ident for ident, _ in apps}
+    switch2.set_conf("es_apps_hidden", ",".join(sorted((hidden - known) | (known - shown))))
+    try:
+        if switch2.update_es_apps():
+            switch2.refresh_game_list()
+    except (switch2.AddonError, OSError) as error:
+        show("Switch 2 Apps", str(error))
+
+
 SETTINGS = {
     "Artwork sites and logins": scraper_accounts,
     "Combined picture style": mix_style,
@@ -1043,6 +1064,7 @@ SETTINGS = {
     "Updates and DLC": updates_and_dlc,
     "Default emulator": default_build,
     "Emulator updates when a game starts": emulator_updates,
+    "Switch 2 Apps in EmulationStation": es_apps,
     "Window style": window_style,
 }
 
