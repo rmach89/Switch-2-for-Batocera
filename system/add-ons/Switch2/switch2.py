@@ -307,7 +307,7 @@ def set_default_build(build):
 
 # Emulators added to the add-on after it was installed: Update everything downloads them once (it says so first),
 # and lists them in offered-builds, so one deleted later doesn't come back. Keep in step with Update-Switch2.sh.
-NEW_BUILDS = ("eden_nx2", "hortensia_standard", "hortensia_pgo")
+NEW_BUILDS = ("eden_nx2", "hortensia_pgo")  # Hortensia has no standard Linux build
 
 
 def new_builds():

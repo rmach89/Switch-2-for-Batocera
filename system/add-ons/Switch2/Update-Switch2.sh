@@ -1,5 +1,17 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-2.0-or-later
+
+# Builds by their names in menus: "eden_nx2 hortensia_pgo" -> "Eden NX2, Hortensia PGO"
+pretty_builds() {
+    local out="$1" pair
+    for pair in hortensia_standard:"Hortensia" hortensia_pgo:"Hortensia PGO" orchid_standard:"Orchid" \
+                orchid_pgo:"Orchid PGO" lichii_standard:"Lichii" lichii_pgo:"Lichii PGO" eden_nx2:"Eden NX2" \
+                pokedinner:"PokeDinner" fritchii:"Fritchii" standard:"Eglantine" pgo:"Eglantine PGO"; do
+        # whole words only (eden_nx2.AppImage counts), longest names first
+        out="$(sed -E "s/(^|[^a-z_])${pair%%:*}(\.AppImage)?([^a-z_]|$)/\1${pair#*:}\3/g; s/(^|[^a-z_])${pair%%:*}(\.AppImage)?([^a-z_]|$)/\1${pair#*:}\3/g" <<<"$out")"
+    done
+    printf '%s\n' "$out"
+}
 # Switch 2 Update: updates the add-on itself from GitHub, then every
 # emulator build that is installed. Run from F1 > Applications > Switch 2
 # Manager > Update everything, the setup menu, or:  bash /userdata/system/add-ons/Switch2/Update-Switch2.sh
@@ -128,7 +140,7 @@ main() {
     # says so first: Switch 2 Manager asks before it starts (SWITCH2_NEW_BUILDS),
     # the terminal asks here. "Not now" asks again next time. Keep NEW_BUILDS in
     # step with switch2.py.
-    local NEW_BUILDS=(eden_nx2 hortensia_standard hortensia_pgo) OFFERED="$DEST/offered-builds" added=()
+    local NEW_BUILDS=(eden_nx2 hortensia_pgo) OFFERED="$DEST/offered-builds" added=()
     declare -A NAME=([eden_nx2]="Eden NX2" [hortensia_standard]="Hortensia" [hortensia_pgo]="Hortensia PGO")
     if (( ${#builds[@]} > 0 )); then
         for k in "${NEW_BUILDS[@]}"; do
@@ -161,8 +173,14 @@ main() {
         echo "[Switch2 Update] Checking emulator builds: ${builds[*]}"
         local eout
         eout="$(python3 "$UPDATER" --update --only "$(IFS=,; echo "${builds[*]}")" 2>&1 | tee -a "$LOG")"
+        # builds that were asked for but have no download for this computer (yet)
+        local missing
+        missing="$(grep -o '[a-z0-9_]*: not available yet' <<<"$eout" | sed 's/: not available yet//' | sort -u | paste -sd, - | sed 's/,/, /g')"
+        if [[ -n "$missing" ]]; then
+            summary+="Not available to download (no Linux file in their latest release): $(pretty_builds "$missing").\n\n"
+        fi
         if grep -q 'Installed/updated:' <<<"$eout"; then
-            summary+="Emulators: $(grep 'Installed/updated:' <<<"$eout" | tail -n 1 | sed 's/.*Installed\/updated: //')"
+            summary+="Emulators: $(pretty_builds "$(grep 'Installed/updated:' <<<"$eout" | tail -n 1 | sed 's/.*Installed\/updated: //')")"
         elif grep -q 'ERROR' <<<"$eout"; then
             summary+="Emulators: some checks failed (see $LOG)."
         else

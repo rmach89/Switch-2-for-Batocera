@@ -48,7 +48,7 @@ of them.
 
 ![Switch 2 Manager](docs/images/manager.png)
 
-Clicking Eglantine or Lichii asks which build to open: Eglantine offers Standard, PGO, PokeDinner, Orchid, Orchid PGO and Eden NX2; Lichii offers Standard, PGO, Fritchii, Hortensia and Hortensia PGO. Only the builds you've downloaded are listed, and if just one is installed it opens straight away.
+Clicking Eglantine or Lichii asks which build to open: Eglantine offers Standard, PGO, PokeDinner, Orchid, Orchid PGO and Eden NX2; Lichii offers Standard, PGO, Fritchii and Hortensia PGO. Only the builds you've downloaded are listed, and if just one is installed it opens straight away.
 
 <img src="docs/images/chooser.png" alt="Build chooser" width="460">
 
@@ -65,8 +65,7 @@ Clicking Eglantine or Lichii asks which build to open: Eglantine offers Standard
 | Orchid PGO | [MythosOfs/Orchid](https://github.com/MythosOfs/Orchid) | `orchid_pgo.AppImage` |
 | Fritchii | [Frizti/Fritchii](https://github.com/Frizti/Fritchii/releases) (Lichii fork) | `fritchii.AppImage` |
 | Eden NX2 | [eden-nx2/eden-nx2](https://github.com/eden-nx2/eden-nx2/releases) (Eden with Switch 2 support, continued from Eglantine and Lichii; built-in GameBanana mod store, Switch 2 Pro Controller over USB) | `eden_nx2.AppImage` |
-| Hortensia | [justr4mzi/hortensia](https://github.com/justr4mzi/hortensia/releases) (Lichii with fixes from the other forks merged in) | `hortensia_standard.AppImage` |
-| Hortensia PGO | [justr4mzi/hortensia](https://github.com/justr4mzi/hortensia/releases) | `hortensia_pgo.AppImage` |
+| Hortensia PGO | [justr4mzi/hortensia](https://github.com/justr4mzi/hortensia/releases) (Lichii as of build 316, Nov 2026, with fixes from other forks merged in: frameskip, a Pokémon Pokopia photo fix, BC-250 memory tweaks; it has no standard Linux build) | `hortensia_pgo.AppImage` |
 
 Builds are downloaded from those official release pages by the installer, never bundled here. **New emulators
 come with Update everything**: when the add-on gains one (Eden NX2 and Hortensia were added in December 2026), the
@@ -114,7 +113,7 @@ To install without menus, add options after `bash -s --`:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/rmach89/Switch-2-for-Batocera/main/install.sh | bash -s -- --only pgo,lichii_pgo   # Eglantine PGO and Lichii PGO
-curl -fsSL https://raw.githubusercontent.com/rmach89/Switch-2-for-Batocera/main/install.sh | bash -s -- --all                   # all eleven builds
+curl -fsSL https://raw.githubusercontent.com/rmach89/Switch-2-for-Batocera/main/install.sh | bash -s -- --all                   # all ten builds
 curl -fsSL https://raw.githubusercontent.com/rmach89/Switch-2-for-Batocera/main/install.sh | bash -s -- --download-only         # fetch now, install later
 ```
 
@@ -147,7 +146,7 @@ The token is only used for the downloads and is never saved by the installer. Ne
    ```bash
    bash /userdata/Switch-2-for-Batocera-main/Install-Eglantine-GUI.sh
    ```
-4. Choose **Install / repair**. You can download all eleven builds, or just Eglantine PGO and Lichii PGO.
+4. Choose **Install / repair**. You can download all ten builds, or just Eglantine PGO and Lichii PGO.
 5. Open **F1 > Applications > Eglantine** (or Lichii) once to install your keys and firmware.
 6. Restart EmulationStation.
 
@@ -277,7 +276,7 @@ yourself in the emulator's window are kept.
 
 **Choosing the emulator.** Eglantine and Lichii are EmulationStation emulators of their own, with their builds as
 cores: Eglantine has Standard, PGO, PokeDinner, Orchid, Orchid PGO and Eden NX2; Lichii has Standard, PGO,
-Fritchii, Hortensia and Hortensia PGO.
+Fritchii and Hortensia PGO.
 
 - **One game:** the game's *Advanced game options* > **EMULATOR**.
 - **All games:** *Game settings > Per-system advanced configuration > Nintendo Switch 2* > **EMULATOR**, or

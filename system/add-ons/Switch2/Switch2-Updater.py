@@ -141,9 +141,13 @@ BUILDS = {
                         re.compile(rf"^Fritchii-.+-Linux-{ARCH}\.AppImage$", re.I)),
     # Eden NX2 (Eden with Switch 2 support, continued from Eglantine and Lichii): one build per platform
     "eden_nx2":        ("eden_nx2.AppImage",           "edennx2",   f"eden-linux-{ARCH}.AppImage"),
-    # Hortensia (Lichii with fixes from the other forks merged in)
-    "hortensia_standard": ("hortensia_standard.AppImage", "hortensia", f"hortensia-linux-{ARCH}.AppImage"),
-    "hortensia_pgo":   ("hortensia_pgo.AppImage",      "hortensia", f"hortensia-linux-{ARCH}-pgo.AppImage"),
+    # Hortensia (Lichii with fixes from the other forks merged in). Its releases capitalise the names
+    # (Hortensia-Linux-x86_64-PGO.AppImage), unlike its build script, so any letter case matches. v1.0.0 has
+    # only PGO builds for Linux.
+    "hortensia_standard": ("hortensia_standard.AppImage", "hortensia",
+                           re.compile(rf"^hortensia-linux-{ARCH}\.AppImage$", re.I)),
+    "hortensia_pgo":   ("hortensia_pgo.AppImage",      "hortensia",
+                        re.compile(rf"^hortensia-linux-{ARCH}-pgo\.AppImage$", re.I)),
 }
 # Builds that may not exist for every CPU, or not yet at all: a missing
 # release is reported as "not available yet" instead of an error.

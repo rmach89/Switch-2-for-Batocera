@@ -85,8 +85,8 @@ case "$BUILD" in
     orchid_pgo)      APP="orchid_pgo.AppImage" ;;
     fritchii)        APP="fritchii.AppImage" ;;
     eden_nx2|edennx2) BUILD=eden_nx2; APP="eden_nx2.AppImage" ;;
-    hortensia_standard|hortensia) BUILD=hortensia_standard; APP="hortensia_standard.AppImage" ;;
-    hortensia_pgo)   APP="hortensia_pgo.AppImage" ;;
+    hortensia_standard) APP="hortensia_standard.AppImage" ;;
+    hortensia_pgo|hortensia) BUILD=hortensia_pgo; APP="hortensia_pgo.AppImage" ;;  # Linux has only the PGO build
     *) warn "Unknown build '$BUILD'; using Eglantine Standard."; BUILD=standard; APP="eglantine_standard.AppImage" ;;
 esac
 EMULATOR="$ADDON_DIR/$APP"
