@@ -6,7 +6,8 @@
 #                 boot service, theme logo.
 # Asked first:    downloaded emulator builds (several hundred MB),
 #                 your Switch 2 options saved in batocera.conf.
-# Never touched:  your games (/userdata/roms/switch2), keys, firmware, saves
+# Never touched:  your games (/userdata/roms/switch2), updates and DLC
+#                 (/userdata/switch2-content), keys, firmware, saves
 #                 (/userdata/saves/switch2; the emulators keep links to it)
 #                 and emulator settings (~/.local/share/eden, ~/.config/eden).
 #
@@ -84,6 +85,8 @@ main() {
 
     # The installer's note in the ROM folder (games themselves are never touched).
     rm -f "$USERDATA/roms/switch2/_info.txt"
+    # The updates and DLC folders, only if they are empty.
+    rmdir "$USERDATA/switch2-content/updates" "$USERDATA/switch2-content/dlc" "$USERDATA/switch2-content" 2>/dev/null
     [[ -L "$LOGO" ]] && rm -f "$LOGO"
 
     if (( RM_SETTINGS )) && [[ -f "$CONF" ]]; then

@@ -37,6 +37,7 @@ USERDATA = Path(os.environ.get("USERDATA", "/userdata"))
 HOME = USERDATA / "system/add-ons/Switch2"
 CONF = HOME / "switch2.conf"
 ROMS = Path(os.environ.get("SWITCH2_ROMS", USERDATA / "roms/switch2"))
+CONTENT = Path(os.environ.get("SWITCH2_CONTENT", USERDATA / "switch2-content"))  # holds updates/ and dlc/
 LOGS = USERDATA / "system/logs"
 ES_CONFIG = USERDATA / "system/configs/emulationstation"
 BATOCERA_CONF = USERDATA / "system/batocera.conf"
@@ -1033,6 +1034,73 @@ def clear_shader_caches(title_ids=None, driver=False, report=None):
 
 # ------------------------------------------------- updates and DLC, not installed
 
+CONTENT_SUFFIXES = (".nsp", ".nsz", ".xci", ".xcz")  # what the emulators look for in a content folder
+
+
+def content_kind(path):
+    """"updates" or "dlc" for an update or DLC file in the games folder, or "" for a game: by the [title ID] in its
+    name (an update's ends in 800, a DLC's has an odd fourth digit from the end), else by the folder it is in."""
+    found = re.search(r"\[([0-9A-Fa-f]{16})\]", path.name)
+    if found:
+        if found.group(1).endswith("800"):
+            return "updates"
+        if int(found.group(1)[-4], 16) % 2:
+            return "dlc"
+    folders = {part.lower() for part in path.relative_to(ROMS).parts[:-1]}
+    return "updates" if folders & {"update", "updates"} else "dlc" if folders & {"dlc", "dlcs"} else ""
+
+
+def content_files(kind):
+    """The files in the content folder's updates or dlc folder."""
+    return [Path(root) / name for root, _, files in os.walk(CONTENT / kind) for name in files
+            if name.lower().endswith(CONTENT_SUFFIXES) and not name.startswith(".")]
+
+
+def misplaced_content():
+    """The update and DLC files still in the games folder. Extracted games (.sw2) have an updates folder of their
+    own and are left out."""
+    found = []
+    for root, dirs, files in os.walk(ROMS):
+        dirs[:] = sorted(d for d in dirs if not d.lower().endswith(".sw2") and not d.startswith("."))
+        found += [Path(root) / name for name in sorted(files) if name.lower().endswith(CONTENT_SUFFIXES)
+                  and not name.startswith(".") and content_kind(Path(root) / name)]
+    return found
+
+
+def make_content_folders():
+    with contextlib.suppress(OSError):
+        for kind in ("updates", "dlc"):
+            (CONTENT / kind).mkdir(parents=True, exist_ok=True)
+
+
+def move_content(files, report=None):
+    """Moves files from the games folder to updates/ or dlc/, never over another. Returns (moved, names left)."""
+    report = report or Report()
+    make_content_folders()
+    moved, left = 0, []
+    for number, path in enumerate(files):
+        report.check()
+        report.percent(100 * number / max(1, len(files)))
+        report.message(path.name)
+        target = CONTENT / content_kind(path) / path.name
+        if target.exists():
+            left.append(path.name)
+            continue
+        try:
+            shutil.move(path, target)
+            moved += 1
+        except OSError:
+            left.append(path.name)
+        folder = path.parent
+        while folder != ROMS:  # the folders this emptied
+            try:
+                folder.rmdir()
+            except OSError:
+                break
+            folder = folder.parent
+    return moved, left
+
+
 def external_content():
     """Whether updates and DLC in the games folder are used for all games (ES system setting; on by default)."""
     return batocera_value("eglantine_external_content") != "off"
@@ -1235,6 +1303,10 @@ def main(arguments):
         except (AddonError, OSError) as error:
             print(f"Switch 2 Apps: {error}", file=sys.stderr)
             return 1
+        return 0
+    if command == "misplaced-content":
+        for path in misplaced_content():
+            print(path)
         return 0
     if command == "link-saves":
         for build in arguments[1:] or (installed_builds() or ["standard"]):

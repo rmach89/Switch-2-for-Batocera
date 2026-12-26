@@ -113,6 +113,9 @@ Accepted: a folder named "Game Name.sw2" containing the extracted game
 .nsp / .xci / .nup file. Keys and firmware go where Eglantine expects them
 (open Eglantine once from the setup menu to install them).
 EOF
+# Updates and DLC have a folder of their own, so they don't show up as games.
+mkdir -p "$USERDATA/switch2-content/updates" "$USERDATA/switch2-content/dlc" \
+    || warn "Could not create $USERDATA/switch2-content (for updates and DLC)."
 log "Installed add-on to $DEST and ES configs to $ES_DEST"
 
 cp -f "$SOURCE_ROOT/README-INSTALL.txt" "$DEST/" 2>/dev/null

@@ -86,10 +86,13 @@ The newest update starts by default; set GAME VERSION to "Base game" in the
 game's options to start base/ instead. A folder with exefs/ and romfs/
 straight inside it (Game.sw2/exefs/main) works too.
 
-Update and DLC files (.nsp, .xci) can go anywhere in /userdata/roms/switch2,
-for example /userdata/roms/switch2/updates/. They work without installing
-them, unless UPDATES AND DLC is set to "Installed only" (in EmulationStation,
-or Switch 2 Manager > Settings > Updates and DLC).
+Update and DLC files (.nsp, .nsz, .xci, .xcz) have their own folders:
+  /userdata/switch2-content/updates
+  /userdata/switch2-content/dlc
+Every emulator reads them from there without installing them, so leave them in
+place. To use only what is installed in the emulator, set UPDATES AND DLC to
+"Installed only" in EmulationStation, or turn it off in Switch 2 Manager >
+Settings > Updates and DLC.
 
 THEME ARTWORK
 Every theme gets Switch 2 artwork drawn in its own style wherever it has art

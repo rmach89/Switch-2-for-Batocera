@@ -174,6 +174,13 @@ if [[ -d "$ROM_DIR" ]]; then
 else
   warn "ROM folder $ROM_DIR does not exist"
 fi
+CONTENT_DIR="${SWITCH2_CONTENT:-$USERDATA/switch2-content}"
+for kind in updates dlc; do
+  n="$(find "$CONTENT_DIR/$kind" -type f \( -iname '*.nsp' -o -iname '*.nsz' -o -iname '*.xci' -o -iname '*.xcz' \) 2>/dev/null | wc -l)"
+  ok "$n file(s) in $CONTENT_DIR/$kind"
+done
+n="$(USERDATA="$USERDATA" python3 "$ADDON/switch2.py" misplaced-content 2>/dev/null | grep -c .)"
+(( n > 0 )) && warn "$n update/DLC file(s) still in the games folder: Switch 2 Manager > Settings > Updates and DLC moves them"
 
 if [[ -f "$USERDATA/system/logs/switch2-launch.log" ]] && grep -q 'ERROR' "$USERDATA/system/logs/switch2-launch.log"; then
   hdr "Last launch"

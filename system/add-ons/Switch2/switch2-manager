@@ -1025,14 +1025,40 @@ def shader_cache():
 
 def updates_and_dlc():
     on = switch2.external_content()
-    code, answer = yad("--form", "--width=640", "--separator=", "--text=<b>Updates and DLC</b>\n\n"
-                       f"When on, update and DLC files (.nsp, .xci) in {switch2.ROMS}, in any folder in it, work\n"
-                       "without installing them in the emulator. This is the same setting as UPDATES AND DLC in the\n"
-                       "Switch 2 system's settings in EmulationStation; a game's own setting there still wins.",
-                       "--field=Use updates and DLC from the games folder:CHK", "TRUE" if on else "FALSE",
-                       "--button=Cancel:1", "--button=Save:0")
+    switch2.make_content_folders()
+    misplaced = switch2.misplaced_content()
+    buttons = ["--button=Cancel:1", "--button=Save:0"]
+    note = (f"There now: {len(switch2.content_files('updates'))} updates, {len(switch2.content_files('dlc'))} DLC.")
+    if misplaced:
+        note += (f"\n\n<b>{len(misplaced)}</b> update or DLC file{'' if len(misplaced) == 1 else 's'} still in the "
+                 "games folder. They work there too, but can show up as games.")
+        buttons.insert(1, "--button=Move them:2")
+    code, answer = yad("--form", "--width=660", "--separator=", "--text=<b>Updates and DLC</b>\n\n"
+                       "Put the files (.nsp, .nsz, .xci, .xcz) in:\n"
+                       f"    <b>{switch2.CONTENT}/updates</b>\n    <b>{switch2.CONTENT}/dlc</b>\n\n"
+                       "Every emulator reads them from there without installing them, so leave them in place. This is\n"
+                       "the same setting as UPDATES AND DLC in the Switch 2 system's settings in EmulationStation;\n"
+                       f"a game's own setting there still wins.\n\n{note}",
+                       f"--field=Use updates and DLC from {switch2.CONTENT.name}:CHK", "TRUE" if on else "FALSE",
+                       *buttons)
     if code == 0:
         switch2.set_external_content(answer.strip() == "TRUE")
+    elif code == 2:
+        move_updates_and_dlc(misplaced)
+
+
+def move_updates_and_dlc(misplaced):
+    rows = [(f"{path.relative_to(switch2.ROMS)}  ({switch2.content_kind(path)})", str(path)) for path in misplaced]
+    chosen = pick_games(f"Move these to {switch2.CONTENT}? Untick any that are games.", rows, True)
+    if not chosen:
+        return
+    done = working("Moving updates and DLC", lambda window: switch2.move_content(
+        [path for path in misplaced if str(path) in chosen], window))
+    if done is not None:
+        moved, left = done
+        switch2.refresh_game_list()
+        show("Updates and DLC", f"{moved} moved to {switch2.CONTENT}." + (
+            "\n\nNot moved (already there, or no space):\n" + "\n".join(left[:10]) if left else ""))
 
 
 def es_apps():

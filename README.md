@@ -198,7 +198,7 @@ progress bar with what's being done and how far along it is.
   an emulator update; the cache is rebuilt as you play.
 - **Settings**: artwork sites and logins, combined picture style, default emulator, **emulator builds** (stable or
   nightly, per emulator), **controllers and microphone** (Switch 2 Joy-Con direct and microphone volume, both
-  Lichii), **updates and DLC** (use update and DLC files from the games folder without installing them; the same
+  Lichii), **updates and DLC** (use the files in `/userdata/switch2-content` without installing them; the same
   setting as UPDATES AND DLC in EmulationStation), emulator updates when a game starts, **Switch 2 Apps in
   EmulationStation** (which entries the folder shows), and window style (system, dark or light).
 
@@ -282,9 +282,17 @@ starts the emulator with it. A folder can hold the base game and its updates:
   (`Game Name.sw2/exefs/main`).
 - The emulators' own game lists don't show `.sw2` folders by themselves; start them from EmulationStation.
 
-**Updates and DLC files** (`.nsp`, `.xci`, `.nsz`, `.xcz`) can sit anywhere in `/userdata/roms/switch2`, a
-subfolder too (`/userdata/roms/switch2/updates/` keeps them tidy): with **UPDATES AND DLC** on (the default), the
-emulator uses them without installing them. Turn it off in EmulationStation (per game, or for the system) or in
+**Updates and DLC files** (`.nsp`, `.xci`, `.nsz`, `.xcz`) have a folder of their own, so they don't show up as games:
+
+```
+/userdata/switch2-content/
+├── updates/      game updates
+└── dlc/          DLC
+```
+
+With **UPDATES AND DLC** on (the default), every emulator reads them from there without installing them, so one copy
+works for all of them; leave the files in place. Files you kept in `/userdata/roms/switch2` for an earlier version
+still work there, and **Switch 2 Manager > Settings > Updates and DLC > Move them** sorts them into the two folders. Turn it off in EmulationStation (per game, or for the system) or in
 Switch 2 Manager > Settings > Updates and DLC to use only what is installed in the emulator. Folders you added
 yourself in the emulator's window are kept.
 
@@ -304,7 +312,7 @@ A game's choice from an earlier version (its EMULATOR BUILD option) still counts
 
 | Menu | Options |
 |---|---|
-| System | game version (newest update or base), updates and DLC from the games folder, console mode, memory layout, language, region |
+| System | game version (newest update or base), updates and DLC from `switch2-content`, console mode, memory layout, language, region |
 | Graphics | graphics API, resolution, VSync, upscaling filter, FSR sharpness, anti-aliasing, aspect ratio, frame generation (type and multiplier) |
 | Advanced graphics | GPU and DMA accuracy, asynchronous shaders, disk shader cache, anisotropic filtering, ASTC decoding and recompression, VRAM usage, video decoding (NVDEC), frame pacing, extended dynamic state |
 | CPU | CPU accuracy, multicore CPU emulation, speed limit |

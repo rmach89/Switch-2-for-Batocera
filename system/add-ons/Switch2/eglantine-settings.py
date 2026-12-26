@@ -67,7 +67,11 @@ OPTIONS = {
 # Updates and DLC from the games folder: added to the emulator's external content folders (scanned for .nsp, .nsz,
 # .xci and .xcz, subfolders too), so they work without installing them. On unless ES sets it off.
 EXTERNAL_OPTION = "eglantine_external_content"
-GAMES_FOLDER = os.environ.get("SWITCH2_ROMS", "/userdata/roms/switch2")
+USERDATA = os.environ.get("USERDATA", "/userdata")
+# Holds updates/ and dlc/; the emulators look in its folders too
+CONTENT_FOLDER = os.environ.get("SWITCH2_CONTENT", os.path.join(USERDATA, "switch2-content"))
+# Earlier versions used the games folder; it is only kept while update or DLC files are still in it
+GAMES_FOLDER = os.environ.get("SWITCH2_ROMS", os.path.join(USERDATA, "roms/switch2"))
 EXTERNAL_KEY = "Paths\\external_content_dirs"
 
 # ES options that set several emulator keys at once: option -> {ES value: {(section, key): value}}.
@@ -225,17 +229,32 @@ def set_external_folders(ini, folders):
     ini.lines[start + 1:end] = lines + keep
 
 
+def games_folder_has_content():
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+        import switch2
+        switch2.make_content_folders()
+        return bool(switch2.misplaced_content())
+    except Exception:  # noqa: BLE001 - keep what worked before when this can't tell
+        return True
+
+
 def apply_external_content(ini, on):
-    """Adds or removes the games folder; other folders set in the emulator's window stay. True if changed."""
+    """Adds or removes the updates and DLC folder; other folders set in the emulator's window stay. True if
+    changed."""
     folders = external_folders(ini)
-    wanted = ([f for f in folders if f.rstrip("/") != GAMES_FOLDER] + [GAMES_FOLDER]) if on else \
-        [f for f in folders if f.rstrip("/") != GAMES_FOLDER]
-    if on and GAMES_FOLDER in [f.rstrip("/") for f in folders]:
-        return False
-    if wanted == folders:
+    ours = []
+    if on:
+        ours = [CONTENT_FOLDER]
+        if games_folder_has_content():
+            ours.append(GAMES_FOLDER)
+            print(f"[eglantine] update or DLC files are still in {GAMES_FOLDER}: Switch 2 Manager > Settings > "
+                  f"Updates and DLC moves them to {CONTENT_FOLDER}")
+    wanted = [f for f in folders if f.rstrip("/") not in (CONTENT_FOLDER, GAMES_FOLDER)] + ours
+    if sorted(wanted) == sorted(folders):
         return False
     set_external_folders(ini, wanted)
-    print(f"[eglantine] updates and DLC from {GAMES_FOLDER}: {'on' if on else 'off'}")
+    print(f"[eglantine] updates and DLC from {CONTENT_FOLDER}: {'on' if on else 'off'}")
     return True
 
 
