@@ -20,6 +20,7 @@ import re
 import shutil
 import struct
 import subprocess
+import tempfile
 import sys
 import time
 import urllib.error
@@ -320,6 +321,70 @@ def new_builds():
     except OSError:
         offered = set()
     return [build for build in NEW_BUILDS if build not in offered and build not in installed]
+
+
+# ------------------------------------------------------------ build icons
+ICON_SIZE = 28
+
+
+def _icon_from_appimage(app, folder):
+    """Extracts the AppImage's own icon (.DirIcon, following its links) into folder, without starting the emulator.
+    Returns the file, or None."""
+    root = folder / "squashfs-root"
+    wanted = ".DirIcon"
+    for _ in range(4):
+        subprocess.run([str(app), "--appimage-extract", wanted], cwd=folder, stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, timeout=60, check=False)
+        path = root / wanted
+        if path.is_symlink():
+            target = os.path.normpath(os.path.join(os.path.dirname(wanted), os.readlink(path)))
+            if target.startswith(".."):
+                return None
+            wanted = target.lstrip("/")
+            continue
+        return path if path.is_file() else None
+    return None
+
+
+def build_icon(build):
+    """A small picture of the build's own icon for the build lists, taken from its AppImage and kept until the
+    build is updated; Eglantine's or Lichii's icon if it can't be had."""
+    folder = HOME / "assets/build-icons"
+    app = HOME / f"{BUILD_FILES.get(build, build)}.AppImage"
+    out = folder / f"{build}.png"
+    try:
+        if out.is_file() and (not app.is_file() or out.stat().st_mtime >= app.stat().st_mtime):
+            return out
+    except OSError:
+        pass
+    try:
+        from PIL import Image
+    except ImportError:
+        return None
+    sources = []
+    with tempfile.TemporaryDirectory() as temp:
+        if app.is_file():
+            with contextlib.suppress(OSError, subprocess.SubprocessError):
+                found = _icon_from_appimage(app, Path(temp))
+                if found:
+                    sources.append(found)
+        sources.append(HOME / "assets" / ("icon-lichii.png" if build in LICHII_GROUP else "icon-eglantine.png"))
+        for source in sources:
+            try:
+                with Image.open(source) as image:
+                    image = image.convert("RGBA")
+                    image.thumbnail((ICON_SIZE, ICON_SIZE), Image.LANCZOS)
+                    canvas = Image.new("RGBA", (ICON_SIZE, ICON_SIZE), (0, 0, 0, 0))
+                    canvas.paste(image, ((ICON_SIZE - image.width) // 2, (ICON_SIZE - image.height) // 2), image)
+                    folder.mkdir(parents=True, exist_ok=True)
+                    canvas.save(out)
+                    if source != sources[0] or not app.is_file():
+                        # a stand-in: try the build's own icon again once it's installed or updated
+                        os.utime(out, (0, 0))
+                    return out
+            except (OSError, ValueError):
+                continue
+    return None
 
 
 def installed_builds():
@@ -1090,6 +1155,11 @@ def main(arguments):
         except (AddonError, OSError) as error:
             print(f"Eden's data not imported: {error}; the emulator will ask itself", file=sys.stderr)
             return 2
+        return 0
+    if command == "build-icons":
+        # one line per build: its icon file, or nothing
+        for build in arguments[1:]:
+            print(build_icon(build) or "")
         return 0
     if command in ("qt-config", "data-folder"):
         build = arguments[1] if len(arguments) > 1 else default_build()

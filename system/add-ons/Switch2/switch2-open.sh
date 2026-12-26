@@ -40,6 +40,15 @@ if [[ -z "$GUI" && "$MODE" != --in-terminal ]] && (( ${#AVAIL[@]} != 1 )); then
     exec "$DEST/switch2-terminal.sh" "$0" "$FAMILY" --in-terminal
 fi
 
+build_of() {   # file name -> build name
+    case "$1" in
+        eglantine_standard) echo standard ;;
+        eglantine_pgo) echo pgo ;;
+        eglantine_pokedinner) echo pokedinner ;;
+        *) echo "$1" ;;
+    esac
+}
+
 message() {
     if [[ -n "$GUI" ]]; then
         $GUI --info --title="$TITLE" --text="$1" --width=380 2>/dev/null
@@ -58,10 +67,15 @@ choose() {   # prints the chosen index
             --column="#" --column="Build" --hide-column=1 --print-column=1 \
             --width=400 --height=320 "${opts[@]}" 2>/dev/null
     elif [[ "$GUI" == yad ]]; then
-        for i in "${AVAIL[@]}"; do opts+=("$i" "${LABELS[$i]}"); done
+        # each build's own icon beside its name (switch2.py takes it from the AppImage and keeps it)
+        local builds=() icons=()
+        for i in "${AVAIL[@]}"; do builds+=("$(build_of "${FILES[$i]}")"); done
+        mapfile -t icons < <(python3 "$DEST/switch2.py" build-icons "${builds[@]}" 2>/dev/null)
+        local n=0
+        for i in "${AVAIL[@]}"; do opts+=("$i" "${icons[$n]:-}" "${LABELS[$i]}"); n=$((n+1)); done
         yad --list --title="$TITLE" --text="Which $TITLE build do you want to open?" \
-            --column="#" --column="Build" --hide-column=1 --print-column=1 --separator="" \
-            --width=400 --height=320 "${opts[@]}" 2>/dev/null
+            --column="#" --column=":IMG" --column="Build" --hide-column=1 --print-column=1 --separator="" \
+            --width=560 --height=340 "${opts[@]}" 2>/dev/null
     elif [[ $TUI != text ]]; then
         for i in "${AVAIL[@]}"; do opts+=("$i" "${LABELS[$i]}"); done
         $TUI --title "$TITLE" --menu "Which $TITLE build do you want to open?" 16 64 6 \
@@ -110,12 +124,7 @@ LOG_DIR="${SWITCH2_LOG_DIR:-/userdata/system/logs}"
 mkdir -p "$LOG_DIR" 2>/dev/null
 # Detach so closing the menu/terminal does not close the emulator.
 # saves live in /userdata/saves/switch2, also when playing from the emulator window
-BUILD="${FILES[$PICK]}"
-case "$BUILD" in
-    eglantine_standard) BUILD=standard ;;
-    eglantine_pgo) BUILD=pgo ;;
-    eglantine_pokedinner) BUILD=pokedinner ;;
-esac
+BUILD="$(build_of "${FILES[$PICK]}")"
 : >"$LOG_DIR/switch2-desktop.log"
 # First start after the move off Eden's folder: the emulator would ask whether to
 # import Eden's data in a window that can open behind it (it then looks frozen),

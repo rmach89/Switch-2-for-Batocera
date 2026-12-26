@@ -186,6 +186,8 @@ main() {
         else
             summary+="Emulators: all up to date."
         fi
+        # each build's icon for the build lists, taken from its (new) AppImage now so F1 opens without waiting
+        python3 "$DEST/switch2.py" build-icons "${builds[@]}" >/dev/null 2>&1 || true
         # remember every new build that is here now (a failed download is tried again next time)
         for k in "${NEW_BUILDS[@]}"; do
             [[ -f "$DEST/$k.AppImage" ]] && ! grep -qx "$k" "$OFFERED" 2>/dev/null && echo "$k" >> "$OFFERED"
