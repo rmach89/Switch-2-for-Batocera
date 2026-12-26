@@ -22,9 +22,11 @@ case "$FAMILY" in
     *) echo "Usage: $0 eglantine|lichii"; exit 2 ;;
 esac
 
+# yad first: it shows each build's icon (zenity's lists can't show pictures) and
+# Switch 2 Manager uses it too; zenity only when yad is missing.
 GUI=""
-command -v zenity >/dev/null 2>&1 && GUI=zenity
-[[ -z "$GUI" ]] && command -v yad >/dev/null 2>&1 && GUI=yad
+command -v yad >/dev/null 2>&1 && GUI=yad
+[[ -z "$GUI" ]] && command -v zenity >/dev/null 2>&1 && GUI=zenity
 TUI=text
 command -v dialog >/dev/null 2>&1 && TUI=dialog
 [[ $TUI == text ]] && command -v whiptail >/dev/null 2>&1 && TUI=whiptail

@@ -40,6 +40,7 @@ import stat
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -105,6 +106,9 @@ LICHII_REPOS = [r.strip() for r in CONF.get(
     "lichii_repos", "zortos293/Lichii").split(",") if r.strip()]
 ORCHID_REPOS = [r.strip() for r in CONF.get(
     "orchid_repos", "MythosOfs/Orchid").split(",") if r.strip()]
+# Orchid's GitHub repository was taken down (December 2026); it also publishes its releases on GitLab
+ORCHID_GITLAB = [r.strip() for r in CONF.get(
+    "orchid_gitlab", "MythosOfs/Orchid").split(",") if r.strip()]
 FRITCHII_REPOS = [r.strip() for r in CONF.get(
     "fritchii_repos", "Frizti/Fritchii").split(",") if r.strip()]
 EDENNX2_REPOS = [r.strip() for r in CONF.get(
@@ -254,6 +258,44 @@ def find_github_asset_in(repos, asset_name, tag=None, only_stable=False):
     raise LookupError(f"no release has {label}" + (f" ({last_error})" if last_error else ""))
 
 
+def gitlab_releases(project):
+    """A GitLab project's releases, newest first, without upcoming ones (the public API, no login)."""
+    quoted = urllib.parse.quote(project, safe="")
+    rels = get_json(f"https://gitlab.com/api/v4/projects/{quoted}/releases?per_page=30", "application/json")
+    rels = [r for r in rels if not r.get("upcoming_release")]
+    rels.sort(key=lambda r: r.get("released_at") or r.get("created_at") or "", reverse=True)
+    return rels
+
+
+def find_gitlab_asset(projects, asset_name):
+    """Like find_github_asset, for GitLab releases: their files are links, matched by name or by the file name in
+    the link's address. Returns (project, release, asset) in the GitHub shape the rest of the updater uses."""
+    def matches(name):
+        if hasattr(asset_name, "match"):
+            return bool(asset_name.match(name or ""))
+        return name == asset_name
+    last_error = None
+    for project in projects:
+        try:
+            for rel in gitlab_releases(project):
+                for link in (rel.get("assets") or {}).get("links", []):
+                    url = link.get("direct_asset_url") or link.get("url") or ""
+                    filename = urllib.parse.unquote(url.rstrip("/").rsplit("/", 1)[-1])
+                    if matches(link.get("name")) or matches(filename):
+                        asset = {"name": filename if matches(filename) else link.get("name"),
+                                 "browser_download_url": url, "id": link.get("id"),
+                                 "updated_at": rel.get("released_at") or ""}
+                        release = {"tag_name": rel.get("tag_name"), "name": rel.get("name"), "prerelease": False,
+                                   "published_at": rel.get("released_at")}
+                        return f"gitlab.com/{project}", release, asset
+        except urllib.error.HTTPError as e:
+            last_error = f"gitlab.com/{project}: HTTP {e.code}"
+        except (urllib.error.URLError, OSError, ValueError) as e:
+            last_error = f"gitlab.com/{project}: {e}"
+    label = asset_name.pattern if hasattr(asset_name, "pattern") else asset_name
+    raise LookupError(f"no GitLab release has {label}" + (f" ({last_error})" if last_error else ""))
+
+
 def find_pokedinner_asset(stable=False):
     rels = get_json(POKEDINNER_API, "application/json")
     if isinstance(rels, dict):
@@ -283,7 +325,11 @@ def resolve(kind):
     if source == "lichii":
         return find_github_asset(LICHII_REPOS, asset_name, LICHII_TAG, stable=stable)
     if source == "orchid":
-        return find_github_asset(ORCHID_REPOS, asset_name, stable=stable)
+        try:
+            return find_github_asset(ORCHID_REPOS, asset_name, stable=stable)
+        except LookupError as error:
+            log(f"  Orchid isn't on GitHub ({error}); trying GitLab")
+            return find_gitlab_asset(ORCHID_GITLAB, asset_name)
     if source == "fritchii":
         return find_github_asset(FRITCHII_REPOS, asset_name, stable=stable)
     if source == "edennx2":

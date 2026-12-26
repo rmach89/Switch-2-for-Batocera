@@ -959,7 +959,7 @@ def bug_reports():
 # where each emulator takes reports about problems inside a game
 EMULATOR_ISSUES = {"Eglantine": "https://github.com/Eglantine-Community/Eglantine/issues",
                    "Lichii": "https://github.com/zortos293/Lichii/issues",
-                   "Orchid": "https://github.com/MythosOfs/Orchid/issues",
+                   "Orchid": "https://gitlab.com/MythosOfs/Orchid/-/issues",
                    "Fritchii": "https://github.com/Frizti/Fritchii/issues",
                    "Eden NX2": "https://github.com/eden-nx2/eden-nx2/issues",
                    "Hortensia": "https://github.com/justr4mzi/hortensia/issues"}

@@ -64,8 +64,8 @@ and Hortensia PGO. Only the builds you've downloaded are listed, and if just one
 | Eglantine PokeDinner | Franseven's PokeDinner fork on git.eden-emu.dev | `eglantine_pokedinner.AppImage` |
 | Lichii Standard | [zortos293/Lichii](https://github.com/zortos293/Lichii/releases) | `lichii_standard.AppImage` |
 | Lichii PGO | [zortos293/Lichii](https://github.com/zortos293/Lichii/releases) | `lichii_pgo.AppImage` |
-| Orchid | [MythosOfs/Orchid](https://github.com/MythosOfs/Orchid) (Eglantine fork, AMD and Mario Tennis Fever fixes) | `orchid_standard.AppImage` |
-| Orchid PGO | [MythosOfs/Orchid](https://github.com/MythosOfs/Orchid) | `orchid_pgo.AppImage` |
+| Orchid | [MythosOfs/Orchid on GitLab](https://gitlab.com/MythosOfs/Orchid/-/releases) (Eglantine fork with fixes ported from other forks, furthest along in Yoshi and the Mysterious Book; its GitHub page was taken down in December 2026) | `orchid_standard.AppImage` |
+| Orchid PGO | [MythosOfs/Orchid on GitLab](https://gitlab.com/MythosOfs/Orchid/-/releases) | `orchid_pgo.AppImage` |
 | Fritchii | [Frizti/Fritchii](https://github.com/Frizti/Fritchii/releases) (Lichii fork) | `fritchii.AppImage` |
 | Eden NX2 | [eden-nx2/eden-nx2](https://github.com/eden-nx2/eden-nx2/releases) (Eden with Switch 2 support, continued from Eglantine and Lichii; built-in GameBanana mod store, Switch 2 Pro Controller over USB) | `eden_nx2.AppImage` |
 | Hortensia PGO | [justr4mzi/hortensia](https://github.com/justr4mzi/hortensia/releases) (Lichii as of build 316, Nov 2026, with fixes from other forks merged in: frameskip, a Pokémon Pokopia photo fix, BC-250 memory tweaks; it has no standard Linux build) | `hortensia_pgo.AppImage` |
@@ -516,7 +516,7 @@ system/services/switch2                     boot service (symlinks only)
 ## Credits and legal
 
 - The emulators are the work of their own developers: [Eglantine](https://github.com/Eglantine-Community/Eglantine),
-  [Lichii](https://github.com/zortos293/Lichii), [Orchid](https://github.com/MythosOfs/Orchid),
+  [Lichii](https://github.com/zortos293/Lichii), [Orchid](https://gitlab.com/MythosOfs/Orchid),
   [Fritchii](https://github.com/Frizti/Fritchii), [Eden NX2](https://github.com/eden-nx2/eden-nx2),
   [Hortensia](https://github.com/justr4mzi/hortensia) and PokeDinner, all descended from Eden. This add-on only
   downloads their official releases and starts them; it contains no emulator code. The build lists show each

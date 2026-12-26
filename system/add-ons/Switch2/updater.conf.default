@@ -17,6 +17,8 @@ lichii_tag=latest
 eglantine_repos=Djihads80/Eglantine,Eglantine-Community/Eglantine
 lichii_repos=zortos293/Lichii
 orchid_repos=MythosOfs/Orchid
+# Orchid's GitHub page was taken down; the updater then takes it from GitLab
+orchid_gitlab=MythosOfs/Orchid
 fritchii_repos=Frizti/Fritchii
 edennx2_repos=eden-nx2/eden-nx2
 hortensia_repos=justr4mzi/hortensia
