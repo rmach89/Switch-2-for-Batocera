@@ -16,9 +16,8 @@ lichii_tag=latest
 # GitHub repos to try, in order (owner/repo, comma separated).
 eglantine_repos=Djihads80/Eglantine,Eglantine-Community/Eglantine
 lichii_repos=zortos293/Lichii
-orchid_repos=MythosOfs/Orchid
-# Orchid's GitHub page was taken down; the updater then takes it from GitLab
-orchid_gitlab=MythosOfs/Orchid
+# Orchid's own page was taken down; ishtiaq156/Orchid is a copy that builds its releases
+orchid_repos=MythosOfs/Orchid,ishtiaq156/Orchid
 fritchii_repos=Frizti/Fritchii
 edennx2_repos=eden-nx2/eden-nx2
 hortensia_repos=justr4mzi/hortensia
