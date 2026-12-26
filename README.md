@@ -40,7 +40,7 @@ of them.
 
 ![Advanced game options](docs/images/es-options.png)
 
-**F1 menu shortcuts** for Eglantine, Lichii, Switch 2 Manager and Switch 2 Uninstall.
+**F1 menu shortcuts** for Eglantine, Lichii and Switch 2 Manager.
 
 ![F1 Applications menu](docs/images/f1.png)
 
@@ -201,6 +201,7 @@ progress bar with what's being done and how far along it is.
   Lichii), **updates and DLC** (use the files in `/userdata/switch2-content` without installing them; the same
   setting as UPDATES AND DLC in EmulationStation), emulator updates when a game starts, **Switch 2 Apps in
   EmulationStation** (which entries the folder shows), and window style (system, dark or light).
+- **Uninstall Switch 2**: removes the add-on (see [Uninstall](#uninstall)).
 
 The send-log window also has an **Emulator bug reports** button. Lichii makes its own full report for problems
 inside a game (Ctrl+F12 during the game, or *Help > Report a Bug*: one zip with logs, settings, a screenshot and
@@ -409,13 +410,13 @@ auto_update=0         # 1 = check the launched build once a day at game start
 
 ## Uninstall
 
-**F1 > Applications > Switch 2 Uninstall**, or:
+**Switch 2 Manager > Uninstall Switch 2**, or:
 
 ```bash
 bash /userdata/system/add-ons/Switch2/Uninstall-Switch2.sh
 ```
 
-It asks before deleting the downloaded emulators and your Switch 2 options. It never touches your games, keys, firmware, saves (`/userdata/saves/switch2`), artwork or emulator settings.
+It asks before deleting the downloaded emulators and your Switch 2 options. It never touches your games, keys, firmware, saves (`/userdata/saves/switch2`), updates and DLC (`/userdata/switch2-content`), artwork or emulator settings.
 
 ## Troubleshooting
 

@@ -107,7 +107,7 @@ case "$st" in
      th="$(sed -n 's/.*(\(.*\))$/\1/p' <<<"$st")"
      ok "Switch 2 logo in ${lg:-0} theme folder(s), background in ${bg:-0}${th:+ ($th)}" ;;
 esac
-for f in eglantine lichii manager uninstall; do
+for f in eglantine lichii manager; do
   [[ -f "$USERDATA/system/.local/share/applications/switch2-$f.desktop" ]] \
     && ok "F1 shortcut: switch2-$f" || warn "F1 shortcut missing: switch2-$f (re-run Install / repair)"
 done

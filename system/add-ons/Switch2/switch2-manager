@@ -1082,6 +1082,30 @@ def es_apps():
         show("Switch 2 Apps", str(error))
 
 
+def uninstall():
+    """Removes the add-on with its own uninstaller, then closes: this program's files are gone too."""
+    code, answer = yad("--form", "--width=660", "--separator=|", "--text=<b>Uninstall Switch 2?</b>\n\n"
+                       "This removes the add-on, the Switch 2 system in EmulationStation and the F1 shortcuts.\n\n"
+                       "Your games, updates and DLC, saves, keys, firmware and the emulators' own settings are kept.",
+                       "--field=Also delete the downloaded emulators:CHK", "TRUE",
+                       "--field=Also remove your Switch 2 options from batocera.conf (a backup is kept):CHK", "FALSE",
+                       "--button=Cancel:1", "--button=Uninstall:0")
+    if code != 0:
+        return
+    emulators, options = (answer.strip().split("|") + ["", ""])[:2]
+    command = ["bash", str(switch2.HOME / "Uninstall-Switch2.sh"), "--yes"]
+    if emulators != "TRUE":
+        command.append("--keep-emulators")
+    if options == "TRUE":
+        command.append("--remove-settings")
+    result = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                            text=True, errors="replace", cwd="/", check=False)
+    heading = "Switch 2 is uninstalled" if result.returncode == 0 else "Uninstalling did not finish"
+    yad("--text-info", "--wrap", "--width=760", "--height=360", "--button=Close:0", f"--text=<b>{heading}</b>",
+        text=result.stdout)
+    sys.exit(0)
+
+
 SETTINGS = {
     "Artwork sites and logins": scraper_accounts,
     "Combined picture style": mix_style,
@@ -1103,6 +1127,7 @@ ACTIONS = {
     "Add Switch 2 artwork to my themes": theme_art,
     "Clear shader cache": shader_cache,
     "Settings": settings,
+    "Uninstall Switch 2": uninstall,
 }
 
 

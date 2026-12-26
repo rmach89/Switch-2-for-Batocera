@@ -92,7 +92,9 @@ main() {
     if (( RM_SETTINGS )) && [[ -f "$CONF" ]]; then
         echo "[Uninstall] Removing switch2 options from batocera.conf (backup: batocera.conf.switch2-bak)..."
         cp -a "$CONF" "$CONF.switch2-bak"
-        grep -v -e '^switch2\.' -e '^switch2\[' "$CONF.switch2-bak" > "$CONF.tmp" && mv "$CONF.tmp" "$CONF"
+        grep -v -e '^switch2\.' -e '^switch2\[' "$CONF.switch2-bak" > "$CONF.tmp"
+        # 1 = no other lines were in it; only above 1 is an error
+        (( $? <= 1 )) && mv "$CONF.tmp" "$CONF"
     fi
 
     # Leftover folder from versions that installed to add-ons/Eglantine.

@@ -40,14 +40,14 @@ a game, controllers are set up automatically, and Batocera's power, TDP, CPU
 and video mode options apply. If a game doesn't start, EmulationStation
 shows why.
 
-After installing, the F1 file manager has four shortcuts under Applications:
+After installing, the F1 file manager has three shortcuts under Applications:
   Eglantine           asks Standard / PGO / PokeDinner / Orchid / Orchid PGO / Eden NX2
   Lichii              asks Standard / PGO / Fritchii / Hortensia PGO
-  Switch 2 Manager    artwork, updates, computer check, logs, settings
-  Switch 2 Uninstall  removes the add-on
+  Switch 2 Manager    artwork, updates, computer check, logs, settings,
+                      uninstall
 Only builds you have downloaded are offered; with one installed it opens
 straight away. Icons: Eglantine = flower, Lichii = litchi fruit,
-Manager = Switch 2 icon with a gear, Uninstall = Switch 2 icon
+Manager = Switch 2 icon with a gear
 (assets/icon-*.png). Use the Eglantine and Lichii shortcuts to install keys
 and firmware.
 Batocera rebuilds /usr/share at every boot, so a small service named
@@ -60,7 +60,7 @@ You don't need to keep the extracted folder: Switch 2 Manager updates the
 add-on and the emulators.
 
 UNINSTALL
-F1 > Applications > Switch 2 Uninstall, or:
+Switch 2 Manager > Uninstall Switch 2, or:
   bash /userdata/system/add-ons/Switch2/Uninstall-Switch2.sh
 It asks whether to delete the downloaded emulators and your Switch 2 options.
 It never deletes your games, keys, firmware, saves (/userdata/saves/switch2),

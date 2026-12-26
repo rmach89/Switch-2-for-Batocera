@@ -191,7 +191,7 @@ fi
 
 # ------------------------------------------------- shortcuts with icons --
 USERDATA="$USERDATA" APPS_SYS="$APPS_SYS" LOGO_DEST="$LOGO_DEST" THEME_ROOTS="${THEME_ROOTS:-}" bash "$DEST/switch2-shortcuts.sh" \
-    && log "F1 shortcuts: Applications > Eglantine, Lichii, Switch 2 Update, Switch 2 Uninstall." \
+    && log "F1 shortcuts: Applications > Eglantine, Lichii, Switch 2 Manager." \
     || warn "Could not create the F1 shortcuts."
 run_service start
 log "Boot service: $(run_service status)"
