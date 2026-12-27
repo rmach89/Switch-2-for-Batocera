@@ -59,7 +59,7 @@ and Hortensia PGO. Only the builds you've downloaded are listed, and if just one
 Switch 2 Manager without leaving EmulationStation, each with its own case, logo and description. Unlike the F1 menu,
 every emulator has its own entry: Eglantine, PokeDinner, Orchid, Eden NX2, Lichii, Fritchii and Hortensia. Only the
 ones you've downloaded are shown, and Eglantine, Lichii and Orchid ask for Standard or PGO when you have both. The
-controller works the chooser, **Hotkey + Start** closes an emulator's window, and EmulationStation comes back when it
+controller works the chooser, the mouse pointer shows while a window is open, **Hotkey + Start** closes an emulator's window, and EmulationStation comes back when it
 closes. Choose which entries show, or turn the folder off, in **Switch 2 Manager > Settings > Switch 2 Apps in
 EmulationStation**.
 

@@ -155,6 +155,24 @@ def stop_command():
 
 # ------------------------------------------------------- Switch 2 Apps
 
+@contextlib.contextmanager
+def mouse_pointer():
+    """The mouse pointer, which Batocera hides in EmulationStation, for as long as a window is open."""
+    tool = shutil.which("batocera-mouse")
+
+    def pointer(state):
+        if tool:
+            with contextlib.suppress(OSError, subprocess.SubprocessError):
+                subprocess.run([tool, state], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL, timeout=10, check=False)
+
+    pointer("show")
+    try:
+        yield
+    finally:
+        pointer("hide")
+
+
 APPS = ("eglantine", "pokedinner", "orchid", "eden_nx2", "lichii", "fritchii", "hortensia")
 
 
@@ -167,8 +185,9 @@ def open_app(path):
         target = ""
     if target == "manager":
         # no exit hotkey: it could cut off an update; the window closes with X
-        return subprocess.run([sys.executable, str(HOME / "switch2-manager")], stdin=subprocess.DEVNULL,
-                              check=False).returncode
+        with mouse_pointer():
+            return subprocess.run([sys.executable, str(HOME / "switch2-manager")], stdin=subprocess.DEVNULL,
+                                  check=False).returncode
     if target not in APPS:
         return launch_failed(f"This Switch 2 Apps entry names nothing to open ({target or 'empty'}).")
     process = None
@@ -185,7 +204,8 @@ def open_app(path):
                                    env=dict(os.environ, SWITCH2_FOREGROUND="1"), start_new_session=True)
         with contextlib.suppress(OSError):
             RUN.write_text(json.dumps({"pid": process.pid}))
-        process.wait()
+        with mouse_pointer():
+            process.wait()
     finally:
         hotkeys("--default-context")
         with contextlib.suppress(OSError):
