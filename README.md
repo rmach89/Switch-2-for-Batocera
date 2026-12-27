@@ -394,6 +394,13 @@ there, so games and the emulator windows find them as before. Saves already in a
 time; where both places had the same save, the one in `/userdata/saves` stays and the emulator's copy is kept beside
 it in a `-kept-` folder. A save folder you linked elsewhere yourself is left as it is.
 
+**The user profile is shared too** (`eden-profile/`). Saves belong to a user, and each emulator makes a user of its own,
+so without this one emulator doesn't find another's saves, and Eden NX2 warns about "save directories with no attached
+profile". The first time, saves split between emulators are brought together under the user with the newest save. Where
+two had a save for the same game, the newest is used and the older one is kept with a user called "Older saves". The
+saves as they were are copied to `eden-backup-<date>/` first; delete that folder once you've checked your games. An
+emulator with several users keeps them apart.
+
 <a id="theme-artwork"></a>**Theme artwork.** Every installed theme gets Switch 2 artwork in its own style, as PS5 on Batocera does for
 PS5. Wherever a theme has art for the Switch, or failing that for another Nintendo console every theme has (Wii U,
 Wii, GameCube, N64), the add-on draws the Switch 2 version in the same size and format: logos (light or dark to

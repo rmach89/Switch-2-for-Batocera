@@ -1382,12 +1382,18 @@ def main(arguments):
             print(path)
         return 0
     if command == "link-saves":
-        for build in arguments[1:] or (installed_builds() or ["standard"]):
+        for build in arguments[1:] or [b for b in installed_builds() or ["standard"] if not needs_import(b)]:
             try:
                 print(link_saves(build))
             except OSError as error:
                 print(f"saves: could not link ({error})", file=sys.stderr)
                 return 1
+        import switch2_profiles
+        try:
+            for line in switch2_profiles.share_profiles(arguments[1] if len(arguments) > 1 else ""):
+                print(line)
+        except (AddonError, OSError) as error:
+            print(f"profiles: could not be shared ({error})", file=sys.stderr)
         return 0
     if command == "clear-shaders":
         rest = arguments[1:]
