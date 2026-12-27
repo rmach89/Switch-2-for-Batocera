@@ -39,9 +39,23 @@ esac
 GUI=""
 command -v yad >/dev/null 2>&1 && GUI=yad
 [[ -z "$GUI" ]] && command -v zenity >/dev/null 2>&1 && GUI=zenity
-# Opened from EmulationStation (Switch 2 Apps): the controller works the windows.
-if [[ "${SWITCH2_FOREGROUND:-0}" == 1 && "$GUI" == yad ]]; then
-    yad() { python3 "$DEST/pad.py" yad "$@"; }
+# Every yad window gets this emulator's icon and the name of its F1 shortcut, which
+# is how Batocera's desktop matches windows to icons. As X11 windows they carry the
+# icon themselves; KDE Plasma shows a "W" for Wayland windows it can't match.
+# Opened from EmulationStation (Switch 2 Apps), the controller works them too.
+case "$FAMILY" in lichii|fritchii|hortensia) WM_NAME=switch2-lichii ;; *) WM_NAME=switch2-eglantine ;; esac
+YAD_PROGRAM="$(type -P yad)"
+if [[ -n "$YAD_PROGRAM" ]]; then
+    yad() {
+        (
+            [[ -n "${DISPLAY:-}" ]] && export GDK_BACKEND="${GDK_BACKEND:-x11,*}"
+            set -- --class="$WM_NAME" --name="$WM_NAME" --window-icon="$ICON" "$@"
+            if [[ "${SWITCH2_FOREGROUND:-0}" == 1 ]]; then
+                PAD_NAME="$WM_NAME" exec python3 "$DEST/pad.py" "$YAD_PROGRAM" "$@"
+            fi
+            exec -a "$WM_NAME" "$YAD_PROGRAM" "$@"
+        )
+    }
 fi
 TUI=text
 command -v dialog >/dev/null 2>&1 && TUI=dialog
@@ -108,6 +122,12 @@ choose() {   # prints the chosen index
     fi
 }
 
+# Orchid, Eden NX2 and the others without a bundled icon: the one from their AppImage
+if [[ "$ICON" == "$DEST/assets/icon-switch2.png" && ${#AVAIL[@]} -gt 0 ]]; then
+    own="$(python3 "$DEST/switch2.py" build-icons "$(build_of "${FILES[${AVAIL[0]}]}")" 2>/dev/null | head -n 1)"
+    [[ -f "$own" ]] && ICON="$own"
+fi
+
 if (( ${#AVAIL[@]} == 0 )); then
     message "No $TITLE build is installed yet.
 
@@ -150,7 +170,7 @@ if python3 "$DEST/switch2.py" first-start "$BUILD" check 2>/dev/null; then
     NAME="${LABELS[$PICK]%% (*}"
     case "$NAME" in Standard) NAME="$TITLE" ;; PGO) NAME="$TITLE PGO" ;; esac
     if command -v yad >/dev/null 2>&1; then
-        yad --title="$NAME" --window-icon="$ICON" --center --width=600 \
+        yad --title="$NAME" --center --width=600 \
             --text="$(printf '<b>%s is starting for the first time</b>\n\nIt keeps its own folder now. Bring your Eden data along (keys, firmware, saves and\nsettings)? Copying leaves Eden'"'"'s folder as it is.' "$NAME")" \
             --button="Ask in the emulator:2" --button="Start fresh:1" --button="Copy my Eden data:0"
         case $? in 0) how=copy ;; 1) how=fresh ;; esac

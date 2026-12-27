@@ -123,6 +123,11 @@ theme_names() {   # which themes a list of links (stdin) belongs to
 
 case "${1:-start}" in
     start)
+        # Put the Switch 2 system back if something removed it (SBUA's Switch 2 uninstaller deletes these).
+        for f in es_systems_switch2.cfg es_features_switch2.cfg; do
+            [[ -f "$ADDON/es/$f" && ! -e "$USERDATA/system/configs/emulationstation/$f" ]] \
+                && cp "$ADDON/es/$f" "$USERDATA/system/configs/emulationstation/" 2>/dev/null
+        done
         for f in "$APPS_USER"/switch2-*.desktop; do
             [[ -f "$f" ]] && link "$f" "$APPS_SYS/$(basename "$f")"
         done

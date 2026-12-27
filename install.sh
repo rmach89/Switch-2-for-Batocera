@@ -128,6 +128,27 @@ if [[ "$MODE" == none || "$MODE" == menu || -f "$TARGET/.keep" ]]; then
 fi
 
 # ------------------------------------------------------------------ install --
+finish() {   # finish <installer's exit code> [message]
+    local rc="$1"
+    if [[ "$rc" != 0 && "$MODE" == direct && " ${INSTALLER_ARGS[*]} " != *" --no-download "* ]] \
+       && ! compgen -G "$USERDATA/system/add-ons/Switch2/*.AppImage" >/dev/null; then
+        say "The add-on is installed, but no emulator could be downloaded (see above). Check the"
+        say "internet connection, then run this again or use Switch 2 Manager > Update everything."
+        exit 1
+    fi
+    # 2 = installed, and the check found something still to do, such as keys on a
+    # new install. That isn't a failed install, and add-on apps would show it as one.
+    if (( rc == 2 )); then
+        say "Installed. The check above lists what is still to do (keys and firmware on a new install)."
+        say "Restart EmulationStation (or reboot), then open Switch 2 Manager from F1."
+        rc=0
+    fi
+    # In the BUA and SBUA apps this only asks them to restart EmulationStation when they close.
+    if (( rc == 0 )); then
+        case "$(type -P killall || true)" in */bua_bin.*) killall -9 emulationstation || true ;; esac
+    fi
+    exit "$rc"
+}
 case "$MODE" in
     none)
         say "Done. Install it with: bash $TARGET/Install-Eglantine-Batocera-Compatibility.sh" ;;
@@ -137,12 +158,12 @@ case "$MODE" in
             say "Done. Restart EmulationStation (or reboot), then open Switch 2 Manager from F1"
             say "for updates, artwork, settings and checking this computer."
         fi
-        exit "$rc" ;;
+        finish "$rc" ;;
     update)
         # Scripts, menus and configs only; downloaded emulators and settings stay.
         bash "$SRC/Install-Eglantine-Batocera-Compatibility.sh" --no-download && rc=0 || rc=$?
         say "Add-on updated to version ${SHA:0:7}."
-        exit "$rc" ;;
+        finish "$rc" ;;
     menu)
         # When piped from curl, stdin is the script itself, so the menu reads
         # from the terminal instead.

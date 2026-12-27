@@ -43,6 +43,7 @@ SYSTEM = "switch2"
 # ES emulator -> its cores, which are the add-on's builds; the first is the emulator's default
 EMULATORS = {"eglantine": ("standard", "pgo", "pokedinner", "orchid_standard", "orchid_pgo", "eden_nx2"),
              "lichii": ("lichii_standard", "lichii_pgo", "fritchii", "hortensia_pgo", "hortensia_standard")}
+NO_NX = ("fritchii",)
 BUILDS = {core for cores in EMULATORS.values() for core in cores}
 
 
@@ -81,6 +82,16 @@ def read_shared():
 
 
 def build_for(rom):
+    """The chosen build, or Lichii for a .nx game (NX archive) when the chosen one can't open those."""
+    build = chosen_build(rom)
+    if build in NO_NX and rom.lower().endswith(".nx"):
+        for other in ("lichii_pgo", "lichii_standard"):
+            if (HOME / f"{other}.AppImage").is_file():
+                return other
+    return build
+
+
+def chosen_build(rom):
     """The build for a game: its own choice in ES (Emulator, or the older Emulator build option), then the
     system's, then the default chosen in Switch 2 Manager, then Eglantine."""
     system, game = read_batocera(rom)

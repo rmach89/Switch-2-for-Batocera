@@ -157,6 +157,42 @@ The token is only used for the downloads and is never saved by the installer. Ne
 
 </details>
 
+## With BUA or SBUA
+
+This add-on works beside [BUA](https://github.com/batocera-unofficial-addons/batocera-unofficial-addons) and
+[SBUA](https://github.com/KevoBato/sbua) (Batocera Unofficial Add-Ons), and installs with the command above whether or
+not you have either.
+
+**If you have SBUA's own "Eglantine (Switch 2)" add-on**, the installer takes over from it, because both use the same
+EmulationStation system and only one can be installed. Its keys, firmware, saves, emulator settings and installed
+updates are copied to this add-on's emulators where they have none of their own, your emulator choices are kept, and
+then its program files are removed. SBUA's copies of your data stay where they were
+(`/userdata/bios/switch2`, `/userdata/saves/switch2`, `/userdata/system/configs/eglantine` and `lichii`).
+
+- Don't use SBUA's **Uninstall** for its Switch 2 add-on afterwards: if you answer Yes to deleting your data, it deletes
+  all of `/userdata/saves/switch2`, where this add-on's saves are too.
+- If SBUA's Switch 2 add-on is installed again, or its uninstaller removes the Switch 2 system, **Switch 2 Manager >
+  Update everything** puts this one back. **Check this computer** tells you when both are there.
+
+<details>
+<summary>Menu entry for the BUA and SBUA apps</summary>
+
+The installer and uninstaller also run inside those apps: they ask only through the apps' own windows, report success or
+failure, and let the app restart EmulationStation. This is the entry for `app/apps_x86.json` (BUA's category is
+`Game Utilities`, SBUA's `Emulators`):
+
+```json
+{
+  "name": "Switch 2 for Batocera",
+  "description": "Nintendo Switch 2 system with Eglantine, Lichii and their forks, artwork scraper and manager.",
+  "categories": ["Game Utilities"],
+  "install": "curl -L https://raw.githubusercontent.com/rmach89/Switch-2-for-Batocera/main/install.sh | bash",
+  "uninstall": "curl -Ls https://raw.githubusercontent.com/rmach89/Switch-2-for-Batocera/main/uninstall.sh | bash"
+}
+```
+
+</details>
+
 ## Install from a zip
 
 1. On this page, click **Code > Download ZIP** and copy the zip to Batocera (for example into `/userdata`).
@@ -254,6 +290,7 @@ Put games in `/userdata/roms/switch2/`. Supported:
 | Nintendo Submission Package | `Game Name.nsp` | one file |
 | Game card dump | `Game Name.xci` | one file |
 | Switch 2 package | `Game Name.nup` | one file |
+| NX archive | `Game Name.nx` | one file; Fritchii can't open these, so a game set to it starts in Lichii |
 
 Upper-case extensions (`.NSP`, `.XCI`...) work too. A title ID in square brackets in a file name, such as
 `Mario Kart World [0100F4C01A1E6000].nsp`, helps the artwork scraper find the right game.
@@ -418,7 +455,7 @@ auto_update=0         # 1 = check the launched build once a day at game start
 **Switch 2 Manager > Uninstall Switch 2**, or:
 
 ```bash
-bash /userdata/system/add-ons/Switch2/Uninstall-Switch2.sh
+curl -fsSL https://raw.githubusercontent.com/rmach89/Switch-2-for-Batocera/main/uninstall.sh | bash
 ```
 
 It asks before deleting the downloaded emulators and your Switch 2 options. It never touches your games, keys, firmware, saves (`/userdata/saves/switch2`), updates and DLC (`/userdata/updates_dlc/switch2-content`), artwork or emulator settings.

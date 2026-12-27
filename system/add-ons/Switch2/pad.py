@@ -12,6 +12,7 @@ open now, or what to do instead (a function). Needs python-evdev (Batocera has i
 
 from __future__ import annotations
 
+import os
 import select
 import threading
 import time
@@ -140,7 +141,11 @@ def run():
 
 if __name__ == "__main__":
     # pad.py <window command...>: runs it with the controller working its window (A = Enter, B = Esc)
+    # PAD_NAME: the name to start it under
+    import shutil
     import subprocess
     import sys
     start()
-    sys.exit(subprocess.run(sys.argv[1:], check=False).returncode)
+    command = sys.argv[1:]
+    sys.exit(subprocess.run([os.environ.pop("PAD_NAME", "") or command[0], *command[1:]],
+                            executable=shutil.which(command[0]) or command[0], check=False).returncode)

@@ -45,7 +45,7 @@ BATOCERA_CONF = USERDATA / "system/batocera.conf"
 UPDATER_CONF = HOME / "updater.conf"
 SELECTED = HOME / "selected-emulator"
 
-GAME_SUFFIXES = (".sw2", ".nsp", ".xci", ".nup")
+GAME_SUFFIXES = (".sw2", ".nsp", ".xci", ".nup", ".nx")
 MEDIA_DIRS = {"images", "videos", "manuals"}
 # The relay that hands out the private artwork repository (rmach89/switch2artwork) and turns sent logs into issues,
 # shared with PS5 on Batocera. ARTWORK_RELAY and LOG_RELAY in switch2.conf override it.
@@ -1360,6 +1360,23 @@ def main(arguments):
         make_content_folders()
         write_content_info(refresh=True)
         return 0 if (CONTENT / "updates").is_dir() and (CONTENT / "dlc").is_dir() else 1
+    if command == "sbua":  # check | take-over <applications folder>
+        import switch2_sbua
+        if arguments[1:2] != ["take-over"]:
+            return 0 if switch2_sbua.installed() else 1
+        if switch2_sbua.installed():
+            try:
+                for line in switch2_sbua.import_data():
+                    print(line)
+            except (AddonError, OSError) as error:
+                # nothing is removed until its data is safe with the emulators here
+                print(f"SBUA's Switch 2 data couldn't be copied: {error}")
+                return 1
+            if switch2_sbua.convert_conf():
+                print("batocera.conf: emulator choices changed to this add-on's names (a backup is kept)")
+            switch2_sbua.remove(Path(arguments[2] if len(arguments) > 2 else "/usr/share/applications"))
+            print("SBUA's Switch 2 program files removed; its own copies of your data are kept")
+        return 0
     if command == "misplaced-content":
         for path in misplaced_content():
             print(path)

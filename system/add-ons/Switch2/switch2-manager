@@ -24,6 +24,9 @@ sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import pad  # noqa: E402
 import switch2  # noqa: E402
 
+# X11 windows carry their own icon; on Wayland the desktop has to find it, and shows a "W" where it can't (KDE Plasma)
+if os.environ.get("DISPLAY"):
+    os.environ.setdefault("GDK_BACKEND", "x11,*")
 ICON = str(switch2.HOME / "assets/icon-manager.png")
 if not os.path.isfile(ICON):
     ICON = str(switch2.HOME / "assets/icon-switch2.png")

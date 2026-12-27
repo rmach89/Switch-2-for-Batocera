@@ -27,7 +27,7 @@ main() {
     local YES=0 KEEP_EMU="" RM_SETTINGS=""
     while (( $# )); do
         case "$1" in
-            --yes) YES=1 ;;
+            --yes|--ignore-warning) YES=1 ;;   # --ignore-warning: BUA and SBUA's "no questions"
             --keep-emulators) KEEP_EMU=1 ;;
             --remove-settings) RM_SETTINGS=1 ;;
             *) echo "Unknown option: $1"; return 1 ;;
@@ -44,7 +44,12 @@ main() {
         (( YES )) && { [[ "$2" == y ]]; return; }
         if [[ $UI != text ]]; then
             local extra=(); [[ "$2" == n ]] && extra=(--defaultno)
-            $UI --title "Uninstall Switch 2" "${extra[@]}" --yesno "$1" 14 72
+            if [[ ! -t 0 && "$(type -t "$UI")" == file ]] && { : </dev/tty; } 2>/dev/null; then
+                # piped from curl: the keyboard is the terminal, not the pipe
+                $UI --title "Uninstall Switch 2" "${extra[@]}" --yesno "$1" 14 72 </dev/tty >/dev/tty
+            else
+                $UI --title "Uninstall Switch 2" "${extra[@]}" --yesno "$1" 14 72
+            fi
         else
             local a; read -r -p "$(printf '%b' "$1") [$( [[ $2 == y ]] && echo Y/n || echo y/N )] " a
             [[ -z "$a" ]] && a="$2"; [[ "$a" == [yY]* ]]
@@ -52,7 +57,7 @@ main() {
     }
 
     if [[ ! -d "$DEST" && ! -d "$USERDATA/system/add-ons/Eglantine" && ! -f "$ES/es_systems_switch2.cfg" ]]; then
-        echo "The Switch 2 add-on is not installed."; (( YES )) || read -r -p "Press Enter..." _; return 0
+        echo "The Switch 2 add-on is not installed."; return 0
     fi
 
     ask "Remove the Nintendo Switch 2 add-on?\n\nYour games, keys, firmware and saves are NOT deleted." y || { echo "Cancelled."; return 0; }
@@ -123,7 +128,9 @@ main() {
     echo
     echo "[Uninstall] Done. Restart EmulationStation to remove the system from the menu."
     echo "[Uninstall] Kept: $USERDATA/roms/switch2 and the emulator's keys, firmware, saves and settings."
-    (( YES )) || read -r -p "Press Enter to close..." _
+    (( ! YES )) && [[ -t 0 && -t 1 ]] && read -r -p "Press Enter to close..." _
+    # In the BUA and SBUA apps this only asks them to restart EmulationStation when they close.
+    case "$(type -P killall)" in */bua_bin.*) killall -9 emulationstation ;; esac
     return 0
 }
 

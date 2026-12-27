@@ -98,6 +98,14 @@ main() {
             local installed latest
             installed="$(printf '%s\n' "$out" | sed -n 's/^installed=//p')"
             latest="$(printf '%s\n' "$out" | sed -n 's/^latest=//p')"
+            # Another add-on replaced or removed the Switch 2 system: install again to put it back.
+            if (( rc == 0 )); then
+                if ! grep -qs 'switch2-launch.py' "$USERDATA/system/configs/emulationstation/es_systems_switch2.cfg" \
+                   || python3 "$DEST/switch2.py" sbua check 2>/dev/null; then
+                    echo "[Switch2 Update] The Switch 2 system was changed by another add-on; putting it back..."
+                    rc=10
+                fi
+            fi
             case $rc in
                 0)  summary+="Add-on: up to date (version ${latest:0:7}).\n\n" ;;
                 10) echo "[Switch2 Update] Updating the add-on ${installed:0:7} -> ${latest:0:7}..."

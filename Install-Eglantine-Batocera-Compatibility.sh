@@ -60,7 +60,8 @@ fi
 # Earlier versions installed to add-ons/Eglantine. Move that install to
 # add-ons/Switch2 so downloaded emulators and settings are kept.
 OLD_DEST="$USERDATA/system/add-ons/Eglantine"
-if [[ -d "$OLD_DEST" && ! -L "$OLD_DEST" ]]; then
+# (On exFAT, SBUA's add-ons/eglantine is the same name: that one is handled below.)
+if [[ -d "$OLD_DEST" && ! -L "$OLD_DEST" && ! -f "$OLD_DEST/eglantine_config.py" ]]; then
     if [[ -z "$(ls -A "$DEST" 2>/dev/null)" ]]; then
         rmdir "$DEST" 2>/dev/null
         mv "$OLD_DEST" "$DEST" || fail "Could not move $OLD_DEST to $DEST"
@@ -100,12 +101,22 @@ for app in "$DEST"/*.AppImage; do [[ -f "$app" ]] && chmod +x "$app"; done
 rm -f "$DEST/last-auto-update-check"
 # Switch 2 Settings was renamed Switch 2 Manager.
 rm -f "$DEST/switch2-settings" "$DEST/assets/icon-settings.png"
+# SBUA's Switch 2 add-on uses the same EmulationStation system and shortcut names.
+# Its keys, firmware, saves and settings are copied over, then its program files go.
+if USERDATA="$USERDATA" python3 "$DEST/switch2.py" sbua check 2>/dev/null; then
+    log "Taking over from SBUA's Switch 2 add-on (copying its data can take a few minutes)..."
+    USERDATA="$USERDATA" python3 "$DEST/switch2.py" sbua take-over "${APPS_SYS:-/usr/share/applications}" 2>&1 \
+        | sed 's/^/[Installer]   /'
+    [[ ${PIPESTATUS[0]} -eq 0 ]] || fail "SBUA's Switch 2 add-on was left as it is. Free some space and install again."
+fi
 # Saves go to /userdata/saves/switch2 (existing ones are moved there).
 USERDATA="$USERDATA" python3 "$DEST/switch2.py" link-saves 2>&1 | sed 's/^/[install] /' || true
 
 mkdir -p "$ES_DEST" "$ROM_DIR" || fail "Cannot create ES config or ROM folder."
 cp -f "$ES_SRC/es_systems_switch2.cfg" "$ES_SRC/es_features_switch2.cfg" "$ES_DEST/" \
     || fail "Failed copying EmulationStation configs."
+# A copy for the boot service, in case another add-on's uninstaller removes them.
+mkdir -p "$DEST/es" && cp -f "$ES_SRC/es_systems_switch2.cfg" "$ES_SRC/es_features_switch2.cfg" "$DEST/es/"
 [[ -f "$ROM_DIR/_info.txt" ]] || cat > "$ROM_DIR/_info.txt" <<'EOF'
 Nintendo Switch 2 games (dumped from a console you own).
 Accepted: a folder named "Game Name.sw2" containing the extracted game

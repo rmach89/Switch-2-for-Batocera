@@ -166,7 +166,7 @@ for kind in "${INSTALLED[@]}"; do
   fi
 done
 if [[ -d "$ROM_DIR" ]]; then
-  n="$(find "$ROM_DIR" -mindepth 1 -maxdepth 1 \( -iname '*.sw2' -o -iname '*.nsp' -o -iname '*.xci' -o -iname '*.nup' \) 2>/dev/null | wc -l)"
+  n="$(find "$ROM_DIR" -mindepth 1 -maxdepth 1 \( -iname '*.sw2' -o -iname '*.nsp' -o -iname '*.xci' -o -iname '*.nup' -o -iname '*.nx' \) 2>/dev/null | wc -l)"
   (( n > 0 )) && ok "$n game(s) in $ROM_DIR" || warn "No games in $ROM_DIR yet"
   while IFS= read -r d; do
     find "$d" -type f -path '*/exefs/main' -print -quit | grep -q . || warn "$(basename "$d"): no exefs/main inside; it will not launch"
@@ -174,6 +174,8 @@ if [[ -d "$ROM_DIR" ]]; then
 else
   warn "ROM folder $ROM_DIR does not exist"
 fi
+python3 "$ADDON/switch2.py" sbua check 2>/dev/null \
+  && warn "SBUA's Switch 2 add-on is installed too and uses the same system: Switch 2 Manager > Update everything takes over from it"
 CONTENT_DIR="${SWITCH2_CONTENT:-$USERDATA/updates_dlc/switch2-content}"
 for kind in updates dlc; do
   n="$(find "$CONTENT_DIR/$kind" -type f \( -iname '*.nsp' -o -iname '*.nsz' -o -iname '*.xci' -o -iname '*.xcz' \) 2>/dev/null | wc -l)"
