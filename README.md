@@ -198,7 +198,7 @@ progress bar with what's being done and how far along it is.
   an emulator update; the cache is rebuilt as you play.
 - **Settings**: artwork sites and logins, combined picture style, default emulator, **emulator builds** (stable or
   nightly, per emulator), **controllers and microphone** (Switch 2 Joy-Con direct and microphone volume, both
-  Lichii), **updates and DLC** (use the files in `/userdata/switch2-content` without installing them; the same
+  Lichii), **updates and DLC** (use the files in `/userdata/updates_dlc/switch2-content` without installing them; the same
   setting as UPDATES AND DLC in EmulationStation), emulator updates when a game starts, **Switch 2 Apps in
   EmulationStation** (which entries the folder shows), and window style (system, dark or light).
 - **Uninstall Switch 2**: removes the add-on (see [Uninstall](#uninstall)).
@@ -286,14 +286,17 @@ starts the emulator with it. A folder can hold the base game and its updates:
 **Updates and DLC files** (`.nsp`, `.xci`, `.nsz`, `.xcz`) have a folder of their own, so they don't show up as games:
 
 ```
-/userdata/switch2-content/
+/userdata/updates_dlc/switch2-content/
 ├── updates/      game updates
 └── dlc/          DLC
 ```
 
 With **UPDATES AND DLC** on (the default), every emulator reads them from there without installing them, so one copy
 works for all of them; leave the files in place. Files you kept in `/userdata/roms/switch2` for an earlier version
-still work there, and **Switch 2 Manager > Settings > Updates and DLC > Move them** sorts them into the two folders. Turn it off in EmulationStation (per game, or for the system) or in
+still work there, and **Switch 2 Manager > Settings > Updates and DLC > Move them** sorts them into the two folders.
+Files in `/userdata/switch2-content`, the folder used at first, are moved over by the update.
+
+Turn it off in EmulationStation (per game, or for the system) or in
 Switch 2 Manager > Settings > Updates and DLC to use only what is installed in the emulator. Folders you added
 yourself in the emulator's window are kept.
 
@@ -416,7 +419,7 @@ auto_update=0         # 1 = check the launched build once a day at game start
 bash /userdata/system/add-ons/Switch2/Uninstall-Switch2.sh
 ```
 
-It asks before deleting the downloaded emulators and your Switch 2 options. It never touches your games, keys, firmware, saves (`/userdata/saves/switch2`), updates and DLC (`/userdata/switch2-content`), artwork or emulator settings.
+It asks before deleting the downloaded emulators and your Switch 2 options. It never touches your games, keys, firmware, saves (`/userdata/saves/switch2`), updates and DLC (`/userdata/updates_dlc/switch2-content`), artwork or emulator settings.
 
 ## Troubleshooting
 

@@ -69,7 +69,9 @@ OPTIONS = {
 EXTERNAL_OPTION = "eglantine_external_content"
 USERDATA = os.environ.get("USERDATA", "/userdata")
 # Holds updates/ and dlc/; the emulators look in its folders too
-CONTENT_FOLDER = os.environ.get("SWITCH2_CONTENT", os.path.join(USERDATA, "switch2-content"))
+CONTENT_FOLDER = os.environ.get("SWITCH2_CONTENT", os.path.join(USERDATA, "updates_dlc/switch2-content"))
+# Where they were at first; switch2.py moves the files over, and this is only kept while some are left in it
+OLD_CONTENT_FOLDER = os.path.join(USERDATA, "switch2-content")
 # Earlier versions used the games folder; it is only kept while update or DLC files are still in it
 GAMES_FOLDER = os.environ.get("SWITCH2_ROMS", os.path.join(USERDATA, "roms/switch2"))
 EXTERNAL_KEY = "Paths\\external_content_dirs"
@@ -250,7 +252,11 @@ def apply_external_content(ini, on):
             ours.append(GAMES_FOLDER)
             print(f"[eglantine] update or DLC files are still in {GAMES_FOLDER}: Switch 2 Manager > Settings > "
                   f"Updates and DLC moves them to {CONTENT_FOLDER}")
-    wanted = [f for f in folders if f.rstrip("/") not in (CONTENT_FOLDER, GAMES_FOLDER)] + ours
+        if CONTENT_FOLDER != OLD_CONTENT_FOLDER and os.path.isdir(OLD_CONTENT_FOLDER):
+            ours.append(OLD_CONTENT_FOLDER)
+            print(f"[eglantine] some files could not be moved out of {OLD_CONTENT_FOLDER}; it is still read")
+    wanted = [f for f in folders
+              if f.rstrip("/") not in (CONTENT_FOLDER, OLD_CONTENT_FOLDER, GAMES_FOLDER)] + ours
     if sorted(wanted) == sorted(folders):
         return False
     set_external_folders(ini, wanted)

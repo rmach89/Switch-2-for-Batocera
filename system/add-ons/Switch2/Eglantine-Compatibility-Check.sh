@@ -174,7 +174,7 @@ if [[ -d "$ROM_DIR" ]]; then
 else
   warn "ROM folder $ROM_DIR does not exist"
 fi
-CONTENT_DIR="${SWITCH2_CONTENT:-$USERDATA/switch2-content}"
+CONTENT_DIR="${SWITCH2_CONTENT:-$USERDATA/updates_dlc/switch2-content}"
 for kind in updates dlc; do
   n="$(find "$CONTENT_DIR/$kind" -type f \( -iname '*.nsp' -o -iname '*.nsz' -o -iname '*.xci' -o -iname '*.xcz' \) 2>/dev/null | wc -l)"
   ok "$n file(s) in $CONTENT_DIR/$kind"

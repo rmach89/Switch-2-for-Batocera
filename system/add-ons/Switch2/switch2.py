@@ -37,7 +37,8 @@ USERDATA = Path(os.environ.get("USERDATA", "/userdata"))
 HOME = USERDATA / "system/add-ons/Switch2"
 CONF = HOME / "switch2.conf"
 ROMS = Path(os.environ.get("SWITCH2_ROMS", USERDATA / "roms/switch2"))
-CONTENT = Path(os.environ.get("SWITCH2_CONTENT", USERDATA / "switch2-content"))  # holds updates/ and dlc/
+CONTENT = Path(os.environ.get("SWITCH2_CONTENT", USERDATA / "updates_dlc/switch2-content"))  # updates/, dlc/
+OLD_CONTENT = USERDATA / "switch2-content"  # where they were at first
 LOGS = USERDATA / "system/logs"
 ES_CONFIG = USERDATA / "system/configs/emulationstation"
 BATOCERA_CONF = USERDATA / "system/batocera.conf"
@@ -1068,9 +1069,23 @@ def misplaced_content():
 
 
 def make_content_folders():
+    """Makes updates/ and dlc/, and moves over what is in the folder first used for them. Only renames, never over
+    another file: what can't be moved stays there, and eglantine-settings.py keeps reading it."""
     with contextlib.suppress(OSError):
         for kind in ("updates", "dlc"):
             (CONTENT / kind).mkdir(parents=True, exist_ok=True)
+    if not OLD_CONTENT.is_dir() or OLD_CONTENT.resolve() == CONTENT.resolve():
+        return
+    for root, _, files in os.walk(OLD_CONTENT, topdown=False):
+        for name in files:
+            source = Path(root) / name
+            target = CONTENT / source.relative_to(OLD_CONTENT)
+            with contextlib.suppress(OSError):
+                if not target.exists():
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    source.rename(target)
+        with contextlib.suppress(OSError):  # only when empty
+            os.rmdir(root)
 
 
 def move_content(files, report=None):
@@ -1304,6 +1319,9 @@ def main(arguments):
             print(f"Switch 2 Apps: {error}", file=sys.stderr)
             return 1
         return 0
+    if command == "content-folders":
+        make_content_folders()
+        return 0 if (CONTENT / "updates").is_dir() and (CONTENT / "dlc").is_dir() else 1
     if command == "misplaced-content":
         for path in misplaced_content():
             print(path)

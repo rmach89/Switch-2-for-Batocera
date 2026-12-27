@@ -114,8 +114,9 @@ Accepted: a folder named "Game Name.sw2" containing the extracted game
 (open Eglantine once from the setup menu to install them).
 EOF
 # Updates and DLC have a folder of their own, so they don't show up as games.
-mkdir -p "$USERDATA/switch2-content/updates" "$USERDATA/switch2-content/dlc" \
-    || warn "Could not create $USERDATA/switch2-content (for updates and DLC)."
+# (Also moves over what is in /userdata/switch2-content, the folder first used.)
+USERDATA="$USERDATA" python3 "$DEST/switch2.py" content-folders \
+    || warn "Could not create $USERDATA/updates_dlc/switch2-content (for updates and DLC)."
 log "Installed add-on to $DEST and ES configs to $ES_DEST"
 
 cp -f "$SOURCE_ROOT/README-INSTALL.txt" "$DEST/" 2>/dev/null

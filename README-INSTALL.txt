@@ -87,8 +87,8 @@ game's options to start base/ instead. A folder with exefs/ and romfs/
 straight inside it (Game.sw2/exefs/main) works too.
 
 Update and DLC files (.nsp, .nsz, .xci, .xcz) have their own folders:
-  /userdata/switch2-content/updates
-  /userdata/switch2-content/dlc
+  /userdata/updates_dlc/switch2-content/updates
+  /userdata/updates_dlc/switch2-content/dlc
 Every emulator reads them from there without installing them, so leave them in
 place. To use only what is installed in the emulator, set UPDATES AND DLC to
 "Installed only" in EmulationStation, or turn it off in Switch 2 Manager >
