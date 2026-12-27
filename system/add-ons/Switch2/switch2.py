@@ -1068,12 +1068,49 @@ def misplaced_content():
     return found
 
 
+CONTENT_INFO = """NINTENDO SWITCH 2 UPDATES AND DLC
+=================================
+
+Put your files here:
+
+  updates/   game updates
+  dlc/       DLC
+
+File types: .nsp  .nsz  .xci  .xcz
+Folders inside updates/ and dlc/ are fine, for example one for each game.
+
+HOW IT WORKS
+- Every Switch 2 emulator reads the files from here when a game starts.
+  There is nothing to install, and one copy works for all of them.
+- Leave the files here. If you delete one, the game loses that update or DLC.
+- Games don't go here. They go in /userdata/roms/switch2
+
+TURNING IT ON OR OFF (it is on by default)
+- Switch 2 Manager > Settings > Updates and DLC
+- or UPDATES AND DLC in EmulationStation, for all Switch 2 games or one game
+
+UPDATES OR DLC STILL IN YOUR GAMES FOLDER?
+- Switch 2 Manager > Settings > Updates and DLC > Move them
+
+Use only files dumped from games you own.
+"""
+
+
+def write_content_info(refresh=False):
+    """info.txt in the content folder; an update of the add-on refreshes it."""
+    path = CONTENT / "info.txt"
+    with contextlib.suppress(OSError):
+        if refresh or not path.exists():
+            path.write_text(CONTENT_INFO, encoding="utf-8")
+
+
 def make_content_folders():
     """Makes updates/ and dlc/, and moves over what is in the folder first used for them. Only renames, never over
     another file: what can't be moved stays there, and eglantine-settings.py keeps reading it."""
     with contextlib.suppress(OSError):
         for kind in ("updates", "dlc"):
             (CONTENT / kind).mkdir(parents=True, exist_ok=True)
+    write_content_info()
     if not OLD_CONTENT.is_dir() or OLD_CONTENT.resolve() == CONTENT.resolve():
         return
     for root, _, files in os.walk(OLD_CONTENT, topdown=False):
@@ -1321,6 +1358,7 @@ def main(arguments):
         return 0
     if command == "content-folders":
         make_content_folders()
+        write_content_info(refresh=True)
         return 0 if (CONTENT / "updates").is_dir() and (CONTENT / "dlc").is_dir() else 1
     if command == "misplaced-content":
         for path in misplaced_content():

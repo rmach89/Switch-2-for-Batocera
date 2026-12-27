@@ -288,6 +288,7 @@ starts the emulator with it. A folder can hold the base game and its updates:
 
 ```
 /userdata/updates_dlc/switch2-content/
+├── info.txt      what goes where
 ├── updates/      game updates
 └── dlc/          DLC
 ```

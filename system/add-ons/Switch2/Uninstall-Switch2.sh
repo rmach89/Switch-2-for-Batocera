@@ -87,7 +87,9 @@ main() {
     rm -f "$USERDATA/roms/switch2/_info.txt"
     # The updates and DLC folders, only if they are empty.
     CONTENT="$USERDATA/updates_dlc/switch2-content"
-    rmdir "$CONTENT/updates" "$CONTENT/dlc" "$CONTENT" "$USERDATA/updates_dlc" 2>/dev/null
+    rmdir "$CONTENT/updates" "$CONTENT/dlc" 2>/dev/null
+    [[ -d "$CONTENT/updates" || -d "$CONTENT/dlc" ]] || rm -f "$CONTENT/info.txt"
+    rmdir "$CONTENT" "$USERDATA/updates_dlc" 2>/dev/null
     [[ -L "$LOGO" ]] && rm -f "$LOGO"
 
     if (( RM_SETTINGS )) && [[ -f "$CONF" ]]; then
