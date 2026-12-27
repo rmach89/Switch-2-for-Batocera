@@ -35,7 +35,7 @@ desktop switch2-eglantine.desktop "Eglantine" \
 desktop switch2-lichii.desktop "Lichii" \
     "Open Lichii (Standard, PGO or Fritchii)" "$DEST/switch2-open.sh lichii" "$ICONS/icon-lichii.png"
 desktop switch2-manager.desktop "Switch 2 Manager" \
-    "Artwork for your games, updates, settings and uninstall" \
+    "Artwork for your games, settings and more" \
     "python3 $DEST/switch2-manager" "$ICONS/icon-manager.png"
 # Shortcuts of earlier versions: Setup, Update, Settings and Uninstall are all in Switch 2 Manager now.
 for old in switch2-setup.desktop switch2-update.desktop switch2-settings.desktop switch2-uninstall.desktop; do

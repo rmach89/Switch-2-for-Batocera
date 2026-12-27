@@ -174,6 +174,11 @@ then its program files are removed. SBUA's copies of your data stay where they w
 - If SBUA's Switch 2 add-on is installed again, or its uninstaller removes the Switch 2 system, **Switch 2 Manager >
   Update everything** puts this one back. **Check this computer** tells you when both are there.
 
+**Installed from the BUA or SBUA app**, the add-on is updated and uninstalled there, so Switch 2 Manager leaves out
+**Update everything** and **Uninstall Switch 2**. It still says when an update is available, and in which app. Updating
+there updates the add-on and the emulators you have, and asks before downloading new ones. Running the install command
+from this page instead brings both back to Switch 2 Manager.
+
 <details>
 <summary>Menu entry for the BUA and SBUA apps</summary>
 
@@ -190,6 +195,9 @@ failure, and let the app restart EmulationStation. This is the entry for `app/ap
   "uninstall": "curl -Ls https://raw.githubusercontent.com/rmach89/Switch-2-for-Batocera/main/uninstall.sh | bash"
 }
 ```
+
+For the apps' updaters, the source to follow is this repo's branch (SBUA's `sources.json`:
+`branch rmach89/Switch-2-for-Batocera@main`).
 
 </details>
 

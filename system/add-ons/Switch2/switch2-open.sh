@@ -129,10 +129,18 @@ if [[ "$ICON" == "$DEST/assets/icon-switch2.png" && ${#AVAIL[@]} -gt 0 ]]; then
 fi
 
 if (( ${#AVAIL[@]} == 0 )); then
-    message "No $TITLE build is installed yet.
+    APP="$(head -n 1 "$DEST/managed-by" 2>/dev/null)"
+    if [[ -n "$APP" ]]; then
+        message "No $TITLE build is installed yet.
+
+Install or update Switch 2 again in $APP,
+which downloads the emulators."
+    else
+        message "No $TITLE build is installed yet.
 
 Open Switch 2 Manager (F1 > Applications) and choose
 Update everything, which downloads the emulators."
+    fi
     exit 1
 fi
 

@@ -127,13 +127,52 @@ if [[ "$MODE" == none || "$MODE" == menu || -f "$TARGET/.keep" ]]; then
     SRC="$TARGET"
 fi
 
+# ------------------------------------------------- run by the BUA or SBUA app --
+# Those apps put their own killall first in PATH. An add-on installed from one is
+# updated and uninstalled there: "managed-by" names it, and Switch 2 Manager then
+# leaves both to it. Installing with the command from the README takes it back.
+IN_APP=0
+MANAGED_BY="$USERDATA/system/add-ons/Switch2/managed-by"
+case "$(type -P killall || true)" in */bua_bin.*) IN_APP=1 ;; esac
+app_name() {   # by the launcher that started it: SBUA.sh or BUA.sh
+    local pid=$PPID line
+    while [[ "$pid" =~ ^[0-9]+$ ]] && (( pid > 1 )); do
+        line="$(tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null || true)"
+        case "$line" in
+            *SBUA*|*KevoBato/sbua*) echo SBUA; return ;;
+            */BUA.sh*|*batocera-unofficial-addons/main/app*|*BatoceraUnofficialAddOns*) echo BUA; return ;;
+        esac
+        pid="$(sed -n 's/^PPid:[[:space:]]*//p' "/proc/$pid/status" 2>/dev/null || true)"
+    done
+    [[ -s "$MANAGED_BY" ]] && head -n 1 "$MANAGED_BY" || echo "BUA or SBUA"
+}
+have_emulators() { compgen -G "$USERDATA/system/add-ons/Switch2/*.AppImage" >/dev/null; }
+
+# The apps update an add-on by running its installer again. With emulators already
+# here that updates those, instead of downloading every one that is missing.
+APP_UPDATE=0
+if (( IN_APP )) && [[ "$MODE" == direct && ${#INSTALLER_ARGS[@]} -eq 0 ]] && have_emulators; then
+    APP_UPDATE=1
+    INSTALLER_ARGS=(--no-download)
+fi
+
+update_emulators() {
+    local dest="$USERDATA/system/add-ons/Switch2" new answer=no
+    new="$(python3 "$dest/switch2.py" new-builds 2>/dev/null || true)"
+    if [[ -n "$new" ]] && command -v dialog >/dev/null; then
+        dialog --title "New emulators" --yesno "This update can also download emulators that are new to the add-on:\n\n$new\n\nAbout 120 MB each. Download them? (No: the next update asks again.)" 14 72 && answer=yes
+    fi
+    SWITCH2_UI=window SWITCH2_EMULATORS_ONLY=1 SWITCH2_NEW_BUILDS="$answer" \
+        bash "$dest/Update-Switch2.sh" | grep -v '^@@' || true
+}
+
 # ------------------------------------------------------------------ install --
 finish() {   # finish <installer's exit code> [message]
     local rc="$1"
     if [[ "$rc" != 0 && "$MODE" == direct && " ${INSTALLER_ARGS[*]} " != *" --no-download "* ]] \
-       && ! compgen -G "$USERDATA/system/add-ons/Switch2/*.AppImage" >/dev/null; then
+       && ! have_emulators; then
         say "The add-on is installed, but no emulator could be downloaded (see above). Check the"
-        say "internet connection, then run this again or use Switch 2 Manager > Update everything."
+        say "internet connection, then run this again."
         exit 1
     fi
     # 2 = installed, and the check found something still to do, such as keys on a
@@ -144,9 +183,7 @@ finish() {   # finish <installer's exit code> [message]
         rc=0
     fi
     # In the BUA and SBUA apps this only asks them to restart EmulationStation when they close.
-    if (( rc == 0 )); then
-        case "$(type -P killall || true)" in */bua_bin.*) killall -9 emulationstation || true ;; esac
-    fi
+    if (( rc == 0 && IN_APP )); then killall -9 emulationstation || true; fi
     exit "$rc"
 }
 case "$MODE" in
@@ -154,9 +191,13 @@ case "$MODE" in
         say "Done. Install it with: bash $TARGET/Install-Eglantine-Batocera-Compatibility.sh" ;;
     direct)
         bash "$SRC/Install-Eglantine-Batocera-Compatibility.sh" "${INSTALLER_ARGS[@]}" && rc=0 || rc=$?
+        if [[ -d "$USERDATA/system/add-ons/Switch2" ]]; then
+            if (( IN_APP )); then app="$(app_name)"; echo "$app" > "$MANAGED_BY"; else rm -f "$MANAGED_BY"; fi
+        fi
+        if (( APP_UPDATE )) && [[ $rc -eq 0 || $rc -eq 2 ]]; then update_emulators; fi
         if (( rc == 0 )); then
             say "Done. Restart EmulationStation (or reboot), then open Switch 2 Manager from F1"
-            say "for updates, artwork, settings and checking this computer."
+            say "for artwork, settings and checking this computer."
         fi
         finish "$rc" ;;
     update)

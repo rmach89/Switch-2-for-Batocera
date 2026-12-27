@@ -5,6 +5,8 @@
 set -u
 USERDATA="${USERDATA:-/userdata}"
 ADDON="$USERDATA/system/add-ons/Switch2"
+UPDATE_WITH="Switch 2 Manager > Update everything"
+[[ -s "$ADDON/managed-by" ]] && UPDATE_WITH="an update in $(head -n 1 "$ADDON/managed-by")"
 ROM_DIR="$USERDATA/roms/switch2"
 ES_CFG="$USERDATA/system/configs/emulationstation"
 BATOCERA_CONF="$USERDATA/system/batocera.conf"
@@ -140,7 +142,7 @@ for kind in standard pgo pokedinner lichii_standard lichii_pgo orchid_standard o
     warn "$kind not installed (optional)"
   fi
 done
-(( any )) || fail "No emulator build installed. Use Switch 2 Manager > Update everything to download them."
+(( any )) || fail "No emulator build installed. Use $UPDATE_WITH to download them."
 
 hdr "Keys, firmware, games"
 # Each emulator keeps its own keys and firmware, in the folder it uses: one check per folder.
@@ -175,7 +177,7 @@ else
   warn "ROM folder $ROM_DIR does not exist"
 fi
 python3 "$ADDON/switch2.py" sbua check 2>/dev/null \
-  && warn "SBUA's Switch 2 add-on is installed too and uses the same system: Switch 2 Manager > Update everything takes over from it"
+  && warn "SBUA's Switch 2 add-on is installed too and uses the same system: $UPDATE_WITH takes over from it"
 CONTENT_DIR="${SWITCH2_CONTENT:-$USERDATA/updates_dlc/switch2-content}"
 for kind in updates dlc; do
   n="$(find "$CONTENT_DIR/$kind" -type f \( -iname '*.nsp' -o -iname '*.nsz' -o -iname '*.xci' -o -iname '*.xcz' \) 2>/dev/null | wc -l)"

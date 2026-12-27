@@ -389,6 +389,15 @@ def build_icon(build):
     return None
 
 
+def managed_by():
+    """"BUA", "SBUA" or "BUA or SBUA" when the add-on was installed from that app, which then updates and
+    uninstalls it; else "". install.sh writes it."""
+    try:
+        return (HOME / "managed-by").read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
 def installed_builds():
     return [build for build, file in BUILD_FILES.items() if (HOME / f"{file}.AppImage").is_file()]
 
@@ -1376,6 +1385,10 @@ def main(arguments):
                 print("batocera.conf: emulator choices changed to this add-on's names (a backup is kept)")
             switch2_sbua.remove(Path(arguments[2] if len(arguments) > 2 else "/usr/share/applications"))
             print("SBUA's Switch 2 program files removed; its own copies of your data are kept")
+        return 0
+    if command == "new-builds":
+        for build in new_builds():
+            print(f"  - {BUILDS[build]}")
         return 0
     if command == "misplaced-content":
         for path in misplaced_content():

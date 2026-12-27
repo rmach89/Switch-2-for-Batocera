@@ -903,7 +903,7 @@ def emulator_builds():
     code, answer = yad("--form", "--width=640", "--separator=\t", "--text=<b>Emulator builds</b>\n\n"
                        "Nightly takes each emulator's newest build, daily builds included. Stable takes only its\n"
                        "releases (such as Eglantine v0.1.0, or Lichii's versioned releases), and the newest build\n"
-                       "while there is none for Linux yet. Update everything switches to the chosen builds.",
+                       "while there is none for Linux yet. The next update switches to the chosen builds.",
                        *fields, *values, "--button=Cancel:1", "--button=Save:0")
     if code != 0:
         return
@@ -1134,6 +1134,12 @@ ACTIONS = {
 }
 
 
+# Installed from the BUA or SBUA app, which updates and uninstalls it
+MANAGED_BY = switch2.managed_by()
+if MANAGED_BY:
+    del ACTIONS["Update everything"], ACTIONS["Uninstall Switch 2"]
+
+
 def version_line():
     """The add-on's version, from the commit it was installed from."""
     with contextlib.suppress(OSError, IndexError):
@@ -1177,7 +1183,7 @@ def notes():
     """[(text, colour)] under the version: an update, and games without artwork."""
     found = []
     if update_waiting():
-        found.append(("Update available", "#2ec4a7"))
+        found.append((f"Update available in {MANAGED_BY}" if MANAGED_BY else "Update available", "#2ec4a7"))
     waiting = unscraped()
     if waiting:
         found.append((f"{waiting} game{'s' if waiting != 1 else ''} without artwork", "#ff3c28"))
@@ -1188,7 +1194,7 @@ def heading():
     lines = "".join(f"\n<span foreground='{colour}'>{html.escape(text)}</span>" for text, colour in notes())
     default = switch2.BUILDS.get(switch2.default_build(), "Eglantine")
     return ("<span size='large'><b>Switch 2 Manager</b></span>\n"
-            "Artwork, updates and settings for Switch 2 on Batocera.\n\n"
+            f"Artwork{'' if MANAGED_BY else ', updates'} and settings for Switch 2 on Batocera.\n\n"
             f"<span foreground='#0ab9e6'>{html.escape(version_line())} · default emulator {html.escape(default)}"
             f"</span>{lines}")
 

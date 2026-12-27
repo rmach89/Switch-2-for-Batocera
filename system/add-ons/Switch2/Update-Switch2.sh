@@ -68,7 +68,9 @@ main() {
     local summary=""
 
     # ------------------------------------------------------ 1. the add-on --
-    if [[ ! -f "$INSTALL_SH" ]]; then
+    if [[ "${SWITCH2_EMULATORS_ONLY:-0}" == 1 ]]; then
+        :   # install.sh, run by the BUA or SBUA app, has just updated the add-on
+    elif [[ ! -f "$INSTALL_SH" ]]; then
         summary+="Add-on: can't update from here (it was installed from a zip).\nInstall once with the curl command from the README to enable this.\n\n"
     else
         local TOKEN="" remembered=0 new_token=0 no_token_ok=0
