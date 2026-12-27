@@ -208,6 +208,13 @@ if ! bash "$DEST/Eglantine-Compatibility-Check.sh"; then
     (( RESULT == 0 )) && RESULT=2
 fi
 
+# Earlier versions of install.sh kept the package in /userdata; nothing uses it.
+# (.addon-version = put there by install.sh; .keep = kept on request.)
+OLD_PACKAGE="$USERDATA/Switch-2-for-Batocera"
+if [[ -f "$OLD_PACKAGE/.addon-version" && ! -f "$OLD_PACKAGE/.keep" && -z "${SWITCH2_KEEP_PACKAGE:-}" ]]; then
+    cd / && rm -rf "$OLD_PACKAGE" && log "Removed $OLD_PACKAGE, which is no longer needed."
+fi
+
 log "Done. Restart EmulationStation (Main menu > Quit > Restart EmulationStation) or reboot."
 log "Game files, keys and firmware are not included and must come from your own console."
 exit "$RESULT"

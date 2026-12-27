@@ -118,8 +118,9 @@ On Batocera (terminal or SSH), run:
 curl -fsSL https://raw.githubusercontent.com/rmach89/Switch-2-for-Batocera/main/install.sh | bash
 ```
 
-The installer downloads the package, keeps a copy in `/userdata/Switch-2-for-Batocera`, and installs the add-on
-with all ten builds, with no questions. Then:
+The installer downloads the package to a temporary folder and installs the add-on with all ten builds, with no
+questions. (Earlier versions left a copy in `/userdata/Switch-2-for-Batocera`; updating removes it. Only
+`--download-only` and `--menu` keep the package there.) Then:
 
 1. Open **F1 > Applications > Eglantine** (or Lichii) once to install your keys and firmware.
 2. Restart EmulationStation (*Main menu > Quit > Restart EmulationStation*) so the Nintendo Switch 2 system and its options appear.

@@ -4,6 +4,7 @@
 # Uses dialog or whiptail when present, otherwise a plain text menu.
 # Run from the extracted package folder:  bash Install-Eglantine-GUI.sh
 set -u
+export SWITCH2_KEEP_PACKAGE=1   # this menu runs from the package folder
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 INSTALLER="$ROOT/Install-Eglantine-Batocera-Compatibility.sh"
 ADDON="/userdata/system/add-ons/Switch2"

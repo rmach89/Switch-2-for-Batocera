@@ -27,6 +27,7 @@ set -euo pipefail
 
 REPO="${SWITCH2_REPO:-rmach89/Switch-2-for-Batocera}"
 BRANCH="${SWITCH2_BRANCH:-main}"
+# Where --download-only and --menu keep the package; other installs run from a temporary folder.
 TARGET="${SWITCH2_TARGET:-/userdata/Switch-2-for-Batocera}"
 TOKEN="${GH_TOKEN:-${GITHUB_TOKEN:-}}"
 USERDATA="${USERDATA:-/userdata}"
@@ -110,22 +111,28 @@ SRC="$(find "$TMP/x" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
 SHA="${SRC##*-}"
 printf '%s\n%s\n' "$SHA" "$(date '+%Y-%m-%d %H:%M')" > "$SRC/.addon-version"
 
-# Keep a copy for the setup menu (updates, default build, verification).
-# Swapped in only after the download fully succeeded.
-rm -rf "$TARGET.new"
-mkdir -p "$(dirname "$TARGET")"
-cp -a "$SRC" "$TARGET.new"
-rm -rf "$TARGET"
-mv "$TARGET.new" "$TARGET"
-chmod +x "$TARGET"/*.sh 2>/dev/null || true
-say "Package saved to $TARGET"
+# --download-only and --menu keep the package (.keep marks that it was asked
+# for, so updates refresh it). Otherwise it is installed from the temporary
+# folder; the installer removes the copy earlier versions left in /userdata.
+if [[ "$MODE" == none || "$MODE" == menu || -f "$TARGET/.keep" ]]; then
+    touch "$SRC/.keep"
+    # Swapped in only after the download fully succeeded.
+    rm -rf "$TARGET.new"
+    mkdir -p "$(dirname "$TARGET")"
+    cp -a "$SRC" "$TARGET.new"
+    rm -rf "$TARGET"
+    mv "$TARGET.new" "$TARGET"
+    chmod +x "$TARGET"/*.sh 2>/dev/null || true
+    say "Package saved to $TARGET"
+    SRC="$TARGET"
+fi
 
 # ------------------------------------------------------------------ install --
 case "$MODE" in
     none)
         say "Done. Install it with: bash $TARGET/Install-Eglantine-Batocera-Compatibility.sh" ;;
     direct)
-        bash "$TARGET/Install-Eglantine-Batocera-Compatibility.sh" "${INSTALLER_ARGS[@]}" && rc=0 || rc=$?
+        bash "$SRC/Install-Eglantine-Batocera-Compatibility.sh" "${INSTALLER_ARGS[@]}" && rc=0 || rc=$?
         if (( rc == 0 )); then
             say "Done. Restart EmulationStation (or reboot), then open Switch 2 Manager from F1"
             say "for updates, artwork, settings and checking this computer."
@@ -133,7 +140,7 @@ case "$MODE" in
         exit "$rc" ;;
     update)
         # Scripts, menus and configs only; downloaded emulators and settings stay.
-        bash "$TARGET/Install-Eglantine-Batocera-Compatibility.sh" --no-download && rc=0 || rc=$?
+        bash "$SRC/Install-Eglantine-Batocera-Compatibility.sh" --no-download && rc=0 || rc=$?
         say "Add-on updated to version ${SHA:0:7}."
         exit "$rc" ;;
     menu)
