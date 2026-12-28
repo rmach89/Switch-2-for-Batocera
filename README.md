@@ -248,6 +248,11 @@ progress bar with what's being done and how far along it is.
   EmulationStation** (which entries the folder shows), and window style (system, dark or light).
 - **Uninstall Switch 2**: removes the add-on (see [Uninstall](#uninstall)).
 
+**What a sent log leaves out**: console keys (`prod.keys` and `title.keys` are never read into it, and any key value in
+a log becomes `[key]`), logins and tokens, IP, MAC and e-mail addresses, and user names, in the title as well as in the
+text. You see everything before it is sent. If the relay can't take logs, the Manager says "Not available yet" before
+you type anything. (Tests: `python3 tests/test_send_log.py path/to/ps5bato/relay/worker.js`.)
+
 The send-log window also has an **Emulator bug reports** button. Lichii makes its own full report for problems
 inside a game (Ctrl+F12 during the game, or *Help > Report a Bug*: one zip with logs, settings, a screenshot and
 the frame); the button lists those zips and where each emulator takes reports.

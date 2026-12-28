@@ -1267,19 +1267,74 @@ def link_saves(build=""):
 
 # ---------------------------------------------------------------------- logs
 
-def hide_private(text):
-    """Blanks logins and other personal details, as a sent log becomes a public issue."""
+KEY_FILES = ("prod.keys", "title.keys", "console.keys", "dev.keys")
+
+
+def _private_words():
+    """[(text, label, whole words only)]: this computer's own logins, console keys and emulator user names."""
+    words = []
     settings = scraper_settings()
     for key in ("SS_DEVID", "SS_DEVPASSWORD", "SS_USER", "SS_PASSWORD", "IGDB_ID", "IGDB_SECRET", "TGDB_KEY",
                 "SGDB_KEY", "RAWG_KEY", "GB_KEY", "MOBY_KEY"):
         value = settings.get(key)
         if value and len(value) >= 3:
-            text = text.replace(value, "[hidden]")
+            words.append((value, "[hidden]", key == "SS_USER"))
+    folders = [DATA_ROOT / name for name in all_data_folders()]
+    for folder in [data / "keys" for data in folders] + [USERDATA / "bios/switch2/keys", USERDATA / "bios/switch"]:
+        for name in KEY_FILES:
+            with contextlib.suppress(OSError):
+                for value in re.findall(r"=\s*([0-9A-Fa-f]{16,})", (folder / name).read_text(errors="replace")):
+                    if len(set(value)) > 2:  # not a placeholder such as 0000...
+                        words.append((value, "[key]", False))
+    with contextlib.suppress(ImportError, OSError):
+        import switch2_profiles
+        for path in [SAVES / "eden-profile/profiles.dat"] + [
+                data / "nand" / switch2_profiles.AVATARS / "profiles.dat" for data in folders]:
+            for _, record in switch2_profiles.read_users(path):
+                name = record[40:72].split(b"\0")[0].decode("utf-8", "replace").strip()
+                if len(name) >= 3 and name.lower() != "eden" and not name.startswith("Older saves"):
+                    words.append((name, "[user]", True))
+    return sorted(set(words), key=lambda word: -len(word[0]))
+
+
+def _hide_ip(match):
+    """An IP address, but not a version number (v1.2.3.4, version 2.0.5.0)."""
+    ip, before = match.group(0), match.string[max(0, match.start() - 12):match.start()]
+    if ip == "127.0.0.1" or ip.startswith("0.") or any(int(part) > 255 for part in ip.split(".")) \
+            or re.search(r"(?i)(?:(?<![a-z])v|(?<![a-z])ver(?:sion)?\W{0,3}|firmware\W{0,3})$", before):
+        return ip
+    return "[address]"
+
+
+def _hide_ipv6(match):
+    import ipaddress
+    try:
+        return match.group(0) if ipaddress.IPv6Address(match.group(0)).is_loopback else "[address]"
+    except ValueError:
+        return match.group(0)  # a time, or something else with colons
+
+
+def _hide_hex(match):
+    """32 or more hex digits can be a console key. A 40-digit one is a program's commit."""
+    return match.group(0) if len(match.group(0)) == 40 else "[key]"
+
+
+def hide_private(text, words=None):
+    """Blanks logins, console keys and other personal details, as a sent log becomes a public issue."""
+    for word, label, whole in _private_words() if words is None else words:
+        pattern = re.escape(word)
+        text = re.sub(rf"(?<!\w){pattern}(?!\w)" if whole else pattern, lambda _, label=label: label, text, flags=re.I)
     text = re.sub(r"github_pat_\w+|gh[opsu]_\w{20,}", "[hidden]", text)
-    text = re.sub(r"\b(?!127\.0\.0\.1\b)(?:\d{1,3}\.){3}\d{1,3}\b", "[address]", text)
-    text = re.sub(r"\b(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}\b", "[address]", text)
+    # an NCA file is named after its 32-digit ID, which is no key
+    text = re.sub(r"(?<![0-9A-Fa-f])[0-9A-Fa-f]{32,}(?![0-9A-Fa-f])(?!(?:\.cnmt)?\.nca)", _hide_hex, text)
     text = re.sub(r"[\w.+-]+@[\w-]+\.[\w.-]+", "[email]", text)
-    return re.sub(r"(?i)((?:token|password|passwd|secret|apikey|api_key|key)\s*[=:]\s*)\S+", r"\1[hidden]", text)
+    text = re.sub(r"(?<![\w:.-])(?:[0-9a-fA-F]{2}[:-]){5}[0-9a-fA-F]{2}(?![\w:-])", "[address]", text)
+    text = re.sub(r"(?<![\w:])[0-9a-fA-F:]{6,39}(?![\w:])", _hide_ipv6, text)
+    text = re.sub(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?!\.?\d)", _hide_ip, text)
+    text = re.sub(r"(/home/)[^/\s\"']+", r"\1[user]", text)
+    text = re.sub(r"(?i)((?:token|password|passwd|secret|api_?key|authorization)[\"']?\s*[=:]\s*)[^\n]+",
+                  r"\1[hidden]", text)
+    return re.sub(r"(?i)(key[\"']?\s*[=:]\s*)(?!\[)\S+", r"\1[hidden]", text)
 
 
 def tail(path, limit):
@@ -1312,26 +1367,55 @@ def log_report(check_text=""):
                   if build in installed_builds()]
     if check_text:
         lines += ["", re.sub(r"\x1b\[[0-9;]*m", "", check_text).strip()]
+    words = _private_words()
     logs = []
     for name, limit in (("switch2-launch.log", 30000), ("es_launch_stderr.log", 6000),
                         ("es_launch_stdout.log", 6000)):
         with contextlib.suppress(OSError):
             if (LOGS / name).is_file():
-                logs.append({"name": name, "text": hide_private(tail(LOGS / name, limit))})
+                logs.append({"name": name, "text": hide_private(tail(LOGS / name, limit), words)})
     with contextlib.suppress(OSError):
         if (HOME / "update.log").is_file():
-            logs.append({"name": "update.log", "text": hide_private(tail(HOME / "update.log", 6000))})
-    return {"system": hide_private("\n".join(lines)), "logs": logs}
+            logs.append({"name": "update.log", "text": hide_private(tail(HOME / "update.log", 6000), words)})
+    return {"system": hide_private("\n".join(lines), words), "logs": logs}
 
 
-def send_log(summary, what, report):
-    """Sends a log to the relay, which makes it an issue on the add-on's repository. Returns (number, address)."""
+def log_message(summary, what, report):
+    """Exactly what is sent, private details blanked in the title too; the window shows this same data."""
+    words = _private_words()
+    return {"summary": hide_private(summary.strip(), words)[:80], "what": hide_private(what.strip(), words)[:2000],
+            **report}
+
+
+LOG_HEADERS = {"X-Switch2-Batocera": "log-1", "User-Agent": "switch2bato"}
+
+
+def log_ready(timeout=15):
+    """Whether the relay takes logs now. Asked before anything is typed, so nobody writes a report that can't be
+    sent. Raises AddonError without a connection."""
+    relay = log_relay()
+    if not relay.startswith("https://"):
+        return False
+    request = urllib.request.Request(relay.rstrip("/") + "/switch2/ready", headers=LOG_HEADERS)
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return json.loads(response.read(4096)).get("ready") is True
+    except urllib.error.HTTPError:
+        return False
+    except (ValueError, AttributeError):
+        return False  # a relay without this question answers with plain text
+    except OSError:
+        raise AddonError("Can't reach the internet. Check the connection and try again.") from None
+
+
+def send_log(data):
+    """Sends log_message()'s data to the relay, which makes it an issue on the add-on's repository. Returns
+    (number, address)."""
     relay = log_relay()
     if not relay.startswith("https://"):
         raise AddonError("Sending logs is not set up yet.")
-    body = json.dumps({"summary": summary, "what": hide_private(what), **report}).encode()
-    request = urllib.request.Request(relay, data=body, method="POST", headers={
-        "Content-Type": "application/json", "X-Switch2-Batocera": "log-1", "User-Agent": "switch2bato"})
+    request = urllib.request.Request(relay, data=json.dumps(data).encode(), method="POST", headers={
+        **LOG_HEADERS, "Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(request, timeout=60) as response:
             answer = json.load(response)

@@ -848,8 +848,15 @@ REPORT_KINDS = {"Something is wrong": "", "I tested this: it works": "Test (work
 
 def send_log():
     """Our own window for sending the logs to the developer, as an issue on the add-on's repository."""
-    if not switch2.log_relay().startswith("https://"):
-        show("Not set up yet", "Sending logs is not set up yet in this version.")
+    # asked first, so nobody writes a report that can't be sent
+    try:
+        why = "" if switch2.log_ready() else "Sending to the developer is switched off right now. Try again later."
+    except switch2.AddonError as error:
+        why = str(error)
+    if why:
+        if ask("Not available yet", f"{why}\n\nFor a problem inside a game, the emulators' own bug reports still "
+               "work.", "Emulator bug reports"):
+            emulator_bug_reports()
         return
     code, answer = yad("--form", "--width=740", "--height=540", "--separator=\t",
                        "--text=<b>Send your logs to the developer</b>\n\n"
@@ -878,20 +885,21 @@ def send_log():
     summary = REPORT_KINDS.get(kind, "") + summary.strip()
     check_text = working("Collecting the logs", lambda window: run_checker(window, 120))
     report = switch2.log_report(check_text or "")
-    preview = [f"Title: {summary.strip()}", "", "What happened:", switch2.hide_private(what.strip()), "",
-               "This computer:", report["system"]]
-    for log in report["logs"]:
+    data = switch2.log_message(summary, what, report)
+    preview = [f"Title: [Log] {data['summary']}", "", "What happened:", data["what"] or "(nothing written)", "",
+               "This computer:", data["system"]]
+    for log in data["logs"]:
         preview += ["", f"===== {log['name']} =====", log["text"]]
     code, _ = yad("--text-info", "--wrap", "--width=1000", "--height=640", "--button=Cancel:1",
                   "--button=Send:0", "--text=<b>This is everything that will be sent.</b> It becomes a public "
-                  "issue on GitHub, where anyone can read it.\nLogins, tokens and addresses have been replaced with "
-                  "[hidden] and [address].", text="\n".join(preview))
+                  "issue on GitHub, where anyone can read it.\nLogins, console keys, addresses and user names have been "
+                  "replaced with [hidden], [key], [address] and [user].", text="\n".join(preview))
     if code != 0:
         return
     def sending(window):
         window.message("Sending to the developer")
         window.percent(30)
-        answer = switch2.send_log(summary.strip(), what.strip(), report)
+        answer = switch2.send_log(data)
         window.message("Sent")
         window.percent(99)
         return answer
