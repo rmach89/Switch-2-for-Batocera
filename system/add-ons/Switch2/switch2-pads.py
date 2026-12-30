@@ -41,6 +41,10 @@ BUTTONS = {"a": "button_a", "b": "button_b", "x": "button_x", "y": "button_y",
            "up": "button_dup", "down": "button_ddown", "left": "button_dleft", "right": "button_dright",
            "hotkey": "button_home"}
 STICKS = {"lstick": ("joystick1left", "joystick1up"), "rstick": ("joystick2left", "joystick2up")}
+# The wireless GameCube controller for the Switch 2 (switch2gc.py). Its setup in Batocera is for GameCube games, where l2
+# and r2 are the big L and R; here those are L and R, the small ZL (pageup) is ZL, and Z (pagedown) is ZR.
+GAMECUBE = "050000007e0500007320000001000000"
+GAMECUBE_BUTTONS = BUTTONS | {"l2": "button_l", "pageup": "button_zl", "r2": "button_r", "pagedown": "button_zr"}
 HAT = {1: "up", 2: "right", 4: "down", 8: "left"}
 TYPES = {"0": "Pro Controller", "1": "Dual Joy-Cons"}
 
@@ -110,7 +114,7 @@ def lines_for(config, guid, port):
     inputs = {item.get("name"): item for item in config.findall("input")}
     keys = {}
     select = inputs.get("select")
-    for name, target in BUTTONS.items():
+    for name, target in (GAMECUBE_BUTTONS if guid == GAMECUBE else BUTTONS).items():
         item = inputs.get(name)
         if item is None:
             continue

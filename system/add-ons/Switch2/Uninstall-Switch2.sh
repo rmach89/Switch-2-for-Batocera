@@ -72,6 +72,10 @@ main() {
     USERDATA="$USERDATA" python3 "$DEST/switch2.py" es-apps --remove 2>/dev/null || true
     echo "[Uninstall] Removing the Switch 2 artwork made for your themes..."
     USERDATA="$USERDATA" python3 "$DEST/switch2.py" theme-art --remove 2>/dev/null || true
+    # Our wireless GameCube controller list and button setup; another app's (Omakasera) stay as they are.
+    USERDATA="$USERDATA" python3 "$DEST/switch2_gamecube.py" remove 2>/dev/null \
+        || rm -f "$USERDATA/system/configs/switch2-gamecube/switch2.json"
+    rm -f "$USERDATA/system/logs/switch2-gamecube.log"
     echo "[Uninstall] Removing F1 menu shortcuts, theme logo link and boot service..."
     # The service's own "stop" removes the symlinks it made in /usr/share.
     if [[ -f "$SERVICES/switch2" ]]; then

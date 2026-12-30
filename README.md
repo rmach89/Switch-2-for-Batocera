@@ -243,7 +243,7 @@ progress bar with what's being done and how far along it is.
   an emulator update; the cache is rebuilt as you play.
 - **Settings**: artwork sites and logins, combined picture style, default emulator, **emulator builds** (stable or
   nightly, per emulator), **controllers and microphone** (Switch 2 Joy-Con direct and microphone volume, both
-  Lichii), **updates and DLC** (use the files in `/userdata/updates_dlc/switch2-content` without installing them; the same
+  Lichii), **GameCube controller, wireless** (experimental; shown when this computer has Bluetooth for it), **updates and DLC** (use the files in `/userdata/updates_dlc/switch2-content` without installing them; the same
   setting as UPDATES AND DLC in EmulationStation), emulator updates when a game starts, **Switch 2 Apps in
   EmulationStation** (which entries the folder shows), and window style (system, dark or light).
 - **Uninstall Switch 2**: removes the add-on (see [Uninstall](#uninstall)).
@@ -393,6 +393,14 @@ mouse, for games that take one, on every build.
   the left one and **R** (or ZR) on the right one together. Batocera joins them, and the add-on uses the pair as one Dual
   Joy-Cons player and leaves out the two halves Batocera still lists. To use one Joy-Con alone, press its L and ZL (or
   R and ZR) together, or SL and SR. Motion needs the emulator's own setup (above), which handles Joy-Cons itself.
+- **The Switch 2 GameCube controller, wireless (experimental)**: Batocera's Bluetooth menu can't pair Nintendo's GameCube
+  controller for the Switch 2, so Switch 2 Manager does: **Settings > GameCube controller, wireless**, then hold its small
+  Sync button until the lights move. L, R, ZL and Z are L, R, ZL and ZR in Switch 2 games, and C is Minus. It then
+  works in Batocera's other games too. One at a time, no rumble, and it turns off after 15 minutes without a touch.
+  **Nobody has tried it with a real controller yet.** Other Bluetooth controllers might stutter while it is
+  paired but not connected, and it is unknown whether it gets along with Lichii's Switch 2 Joy-Con direct; if there is
+  trouble, turn one of them off. [Omakasera](https://github.com/rmach89/Omakasera) has the same feature, and both can be
+  installed: a controller paired in one works in the other.
 - Batocera's **power mode, TDP, CPU cores and video mode** options apply while the game runs.
 - If a game doesn't start, EmulationStation shows why, with the log at `/userdata/system/logs/switch2-launch.log`.
 
@@ -605,6 +613,9 @@ system/services/switch2                     boot service (symlinks only)
   emulator's own icon, taken from the copy you installed.
 - Switch 2 Manager's artwork scraper, windows, theme artwork and Batocera launcher plug-in are ported from
   [PS5 on Batocera](https://github.com/rmach89/ps5bato). Artwork details from RAWG: [rawg.io](https://rawg.io).
+- The wireless GameCube controller support is Omakasera's `switch2gc.py`, which learned from Linux's own driver,
+  ndeadly's switch2_controller_research and trevlars' switch2-controllers-linux (MIT, see
+  [helpers-licenses.txt](system/add-ons/Switch2/helpers-licenses.txt)).
 - Licensed under the GNU General Public License, version 2 or later (GPL-2.0-or-later), the same as PS5 on
   Batocera: see [LICENSE](LICENSE). The combined picture templates are by rmach89.
 - Not affiliated with or endorsed by Nintendo. Nintendo Switch 2 is a trademark of Nintendo. No games, keys or

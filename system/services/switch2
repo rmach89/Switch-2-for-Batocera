@@ -8,7 +8,10 @@
 #   start   F1 shortcuts      -> /usr/share/applications
 #           Switch 2 logo       -> logo folders of every installed theme
 #           Switch 2 background -> background folders of every installed theme
-#   stop    removes only symlinks this service made (and restores any theme
+#           the helper for the wireless Switch 2 GameCube controller, only
+#           when one was paired in Switch 2 Manager
+#   gamecube  only (re)starts that helper
+#   stop    stops that helper, removes only symlinks this service made (and restores any theme
 #           file it set aside, see place())
 #   status  shows what is linked
 USERDATA="${USERDATA:-/userdata}"
@@ -23,6 +26,7 @@ LOGO_DEST="${LOGO_DEST:-/usr/share/emulationstation/themes/es-theme-carbon/art/l
 BG_DEST="${BG_DEST:-$(dirname "$(dirname "$LOGO_DEST")")/background/switch2.jpg}"
 THEME_ROOTS="${THEME_ROOTS:-/usr/share/emulationstation/themes $USERDATA/themes}"
 ORIG_SUFFIX=".switch2-orig"
+ADDON_NAME=switch2   # our name in the files shared with Omakasera
 
 link() {   # link <target> <link path>; never replaces a real file (shortcuts)
     local target="$1" path="$2"
@@ -121,8 +125,32 @@ theme_names() {   # which themes a list of links (stdin) belongs to
     done | sort -u | paste -sd, -
 }
 
+# The wireless GameCube controller for the Switch 2. Only our own helper: Omakasera can have one too, and the two
+# take turns by themselves (see switch2gc.py).
+GC_LIST="$USERDATA/system/configs/switch2-gamecube/switch2.json"
+GC_PID="${GC_PID:-/var/run/switch2-addon-gamecube.pid}"
+stop_gc() {
+    local pid
+    [[ -f "$GC_PID" ]] || return 0
+    pid="$(cat "$GC_PID" 2>/dev/null)"
+    # only if that number still belongs to our helper
+    if [[ "$pid" =~ ^[0-9]+$ ]] && tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | grep -q "switch2gc.py $ADDON_NAME "; then
+        kill "$pid" 2>/dev/null
+    fi
+    rm -f "$GC_PID"
+}
+start_gc() {
+    stop_gc
+    [[ -f "$GC_LIST" && -f "$ADDON/switch2gc.py" ]] || return 0
+    modprobe uinput 2>/dev/null
+    USERDATA="$USERDATA" start-stop-daemon -S -b -q -m -p "$GC_PID" --exec "$(command -v python3)" -- \
+        "$ADDON/switch2gc.py" "$ADDON_NAME" "$USERDATA/system/logs/switch2-gamecube.log"
+}
+
 case "${1:-start}" in
+    gamecube) start_gc ;;
     start)
+        start_gc
         # Put the Switch 2 system back if something removed it (SBUA's Switch 2 uninstaller deletes these).
         for f in es_systems_switch2.cfg es_features_switch2.cfg; do
             [[ -f "$ADDON/es/$f" && ! -e "$USERDATA/system/configs/emulationstation/$f" ]] \
@@ -143,6 +171,7 @@ case "${1:-start}" in
         fi
         ;;
     stop)
+        stop_gc
         for l in "$APPS_SYS"/switch2-*.desktop; do ours "$l" && rm -f "$l"; done
         our_theme_links | while IFS= read -r l; do
             rm -f "$l"
