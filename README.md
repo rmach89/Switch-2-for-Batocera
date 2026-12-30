@@ -389,6 +389,10 @@ mouse, for games that take one, on every build.
   made in the emulator's window instead, or motion controls, set **Controls > Controllers** to *Keep the emulator's
   own* (the automatic setup turns off SDL's HIDAPI drivers so the button numbers match Batocera's, which also turns
   off motion).
+- **Two Joy-Cons as one controller**: pair both in EmulationStation, and while all their lights flash press **L** (or ZL) on
+  the left one and **R** (or ZR) on the right one together. Batocera joins them, and the add-on uses the pair as one Dual
+  Joy-Cons player and leaves out the two halves Batocera still lists. To use one Joy-Con alone, press its L and ZL (or
+  R and ZR) together, or SL and SR. Motion needs the emulator's own setup (above), which handles Joy-Cons itself.
 - Batocera's **power mode, TDP, CPU cores and video mode** options apply while the game runs.
 - If a game doesn't start, EmulationStation shows why, with the log at `/userdata/system/logs/switch2-launch.log`.
 

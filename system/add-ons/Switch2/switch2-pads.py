@@ -2,11 +2,16 @@
 # Switch 2 for Batocera: the controllers set up in Batocera, written into the emulator's qt-config.ini.
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Usage: switch2-pads.py <game>     (SWITCH2_PLAYERS: the controllers EmulationStation gave, as JSON)
+       switch2-pads.py --own      the emulator's own setup is used: give it its Joy-Con driver back
 
 Each player's controller is looked up in EmulationStation's controller settings (es_input.cfg) and written as
 the emulator's own [Controls] keys, by EmulationStation's button numbers, as Batocera does for its emulators.
 EmulationStation names the face buttons by their place on a Nintendo pad (A right, B bottom), so they go to the
 same Switch buttons. Batocera's hotkey becomes Home when it is a button of its own.
+
+Two Joy-Cons joined in Batocera (press L and R on them together) are one controller, "Nintendo Switch Combined
+Joy-Cons". Batocera still lists the two halves beside it, so those are left out here. The emulators also have a Joy-Con
+driver of their own, on by default, which takes the Joy-Cons away from Batocera; it is off with this setup.
 
 Exit codes: 0 controllers written, 3 no controller to set up (the emulator's own setup stays), 1 error."""
 
@@ -38,6 +43,45 @@ BUTTONS = {"a": "button_a", "b": "button_b", "x": "button_x", "y": "button_y",
 STICKS = {"lstick": ("joystick1left", "joystick1up"), "rstick": ("joystick2left", "joystick2up")}
 HAT = {1: "up", 2: "right", 4: "down", 8: "left"}
 TYPES = {"0": "Pro Controller", "1": "Dual Joy-Cons"}
+
+
+COMBINED, LEFT, RIGHT = "Nintendo Switch Combined Joy-Cons", "Joy-Con (L)", "Joy-Con (R)"
+DRIVER = "enable_joycon_driver"
+
+
+def without_halves(players):
+    """The players without the two halves of each joined pair; a Joy-Con used alone stays a player. The joined pair
+    takes the place of its first half."""
+    players = list(players)
+    names = [player.get("name", "") for player in players]
+    for _ in range(names.count(COMBINED)):
+        halves = [names.index(half) for half in (LEFT, RIGHT) if half in names]
+        pair = names.index(COMBINED)
+        place = min([pair, *halves])
+        joined = players[pair]
+        names[pair] = "joined"
+        for index in sorted(halves, reverse=True):
+            del players[index], names[index]
+        old = names.index("joined")
+        del players[old], names[old]
+        players.insert(place, joined)
+        names.insert(place, "done")
+    return players
+
+
+def driver_mark():
+    """Says that the emulator's own Joy-Con driver was turned off here, and not by the person."""
+    return settings.QT_CONFIG + ".joycon-driver-off"
+
+
+def own_setup():
+    if os.path.isfile(driver_mark()):
+        ini = settings.QtIni(settings.QT_CONFIG)
+        ini.set(SECTION, DRIVER, "true", "true")
+        ini.save()
+        os.remove(driver_mark())
+        print("[pads] the emulator's own Joy-Con driver is on again")
+    return 0
 
 
 def input_configs():
@@ -94,7 +138,7 @@ def lines_for(config, guid, port):
 
 
 def controller_type(game):
-    """CONTROLLER TYPE from batocera.conf: the game's, else the system's; Pro Controller by default."""
+    """CONTROLLER TYPE from batocera.conf: the game's, else the system's; "" when it isn't set."""
     name = os.path.basename(game.rstrip("/"))
     found = {}
     try:
@@ -105,12 +149,14 @@ def controller_type(game):
                     found["game" if match.group(1) is not None else "system"] = match.group(2).strip()
     except OSError:
         pass
-    value = found.get("game") or found.get("system") or "0"
-    return value if value in TYPES else "0"
+    value = found.get("game") or found.get("system") or ""
+    return value if value in TYPES else ""
 
 
 def main():
     game = sys.argv[1] if len(sys.argv) > 1 else ""
+    if game == "--own":
+        return own_setup()
     try:
         players = json.loads(os.environ.get("SWITCH2_PLAYERS") or "[]")
     except ValueError:
@@ -118,7 +164,7 @@ def main():
     configs = input_configs()
     kind = controller_type(game)
     written, seen = [], {}
-    for player in players[:MAX_PLAYERS]:
+    for player in without_halves(players)[:MAX_PLAYERS]:
         guid, name = player.get("guid", ""), player.get("name", "")
         config = find_config(configs, name, guid)
         if not guid or config is None:
@@ -127,7 +173,12 @@ def main():
         # the emulator numbers controllers of the same kind from 0
         port = seen.get(guid, 0)
         seen[guid] = port + 1
-        written.append((name, lines_for(config, guid, port)))
+        keys = lines_for(config, guid, port)
+        if name == COMBINED:
+            # joycond's buttons 4 and 11, which EmulationStation has no name for
+            keys.setdefault("button_screenshot", f"engine:sdl,port:{port},guid:{guid},button:4")
+            keys.setdefault("button_home", f"engine:sdl,port:{port},guid:{guid},button:11")
+        written.append((name, keys))
     if not written:
         print("[pads] no controller from EmulationStation; the emulator's own setup stays")
         return 3
@@ -136,13 +187,19 @@ def main():
         prefix = f"player_{number}_"
         if number < len(written):
             name, keys = written[number]
+            # Pro Controller unless chosen; a joined pair is what the console calls Dual Joy-Cons
+            shown = kind or ("1" if name == COMBINED else "0")
             ini.set(SECTION, prefix + "connected", "true", "false")
-            ini.set(SECTION, prefix + "type", kind, "false")
+            ini.set(SECTION, prefix + "type", shown, "false")
             for key, value in keys.items():
                 ini.set(SECTION, prefix + key, f'"{value}"', "false")
-            print(f"[pads] player {number + 1}: {name} as a {TYPES[kind]} ({len(keys)} controls)")
+            print(f"[pads] player {number + 1}: {name} as {TYPES[shown]} ({len(keys)} controls)")
         elif number:
             ini.set(SECTION, prefix + "connected", "false", "false")
+    if (ini.get(SECTION, DRIVER) or ["true"])[0] != "false":
+        ini.set(SECTION, DRIVER, "false", "false")
+        with open(driver_mark(), "w", encoding="utf-8"):
+            pass
     ini.save()
     return 0
 

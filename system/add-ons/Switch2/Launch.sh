@@ -207,13 +207,15 @@ fi
 PADS="$(conf_get switch2_controllers)"
 if [[ "$PADS" == emulator ]]; then
     log "Controllers: the emulator's own setup (CONTROLLERS is set to keep it)."
+    [[ -n "$PYTHON" && -f "$QT_CONFIG" ]] && env "${SETTINGS_ENV[@]}" "$PYTHON" "$PADS_HELPER" --own
 elif [[ ! -f "$QT_CONFIG" ]]; then
     log "Controllers: $FOLDER has no config file yet; set up from the next start."
 elif [[ -n "$PYTHON" && -f "$PADS_HELPER" ]]; then
     env "${SETTINGS_ENV[@]}" "$PYTHON" "$PADS_HELPER" "$ROM_INPUT"
     case $? in
-        # the mapping uses EmulationStation's button numbers, which SDL gives without HIDAPI
-        0) export SDL_JOYSTICK_HIDAPI=0 ;;
+        # The mapping uses EmulationStation's button numbers, which SDL gives without HIDAPI. The emulators
+        # turn it on again for Joy-Cons and the Pro Controller, unless those two are set here as well.
+        0) export SDL_JOYSTICK_HIDAPI=0 SDL_JOYSTICK_HIDAPI_JOY_CONS=0 SDL_JOYSTICK_HIDAPI_SWITCH=0 ;;
         3) ;;
         *) warn "Controller setup failed; continuing with the emulator's own." ;;
     esac
