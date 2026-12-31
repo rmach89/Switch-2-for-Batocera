@@ -613,6 +613,7 @@ system/services/switch2                     boot service (symlinks only)
   emulator's own icon, taken from the copy you installed.
 - Switch 2 Manager's artwork scraper, windows, theme artwork and Batocera launcher plug-in are ported from
   [PS5 on Batocera](https://github.com/rmach89/ps5bato). Artwork details from RAWG: [rawg.io](https://rawg.io).
+- The Switch 2 background is the one from [Carbon](https://github.com/fabricecaruso/es-theme-carbon), Batocera's own theme.
 - The wireless GameCube controller support is Omakasera's `switch2gc.py`, which learned from Linux's own driver,
   ndeadly's switch2_controller_research and trevlars' switch2-controllers-linux (MIT, see
   [helpers-licenses.txt](system/add-ons/Switch2/helpers-licenses.txt)).
