@@ -546,7 +546,7 @@ def settings():
     """The setup choices, in one window, so the main menu stays short."""
     place = None
     while True:
-        rows = [row for row, action in SETTINGS.items() if action is not gamecube_controller or gamecube_offered()]
+        rows = [row for row, action in SETTINGS.items() if action is not wireless_controllers or wireless_offered()]
         code, choice, place = yad_staying(
             ["--list", "--no-headers", "--width=640", "--height=490", "--separator=", "--column=Setting",
              "--text=<b>Settings</b>", "--button=Back:1", "--button=Open:0", *rows], place)
@@ -941,7 +941,7 @@ def controllers_and_microphone():
                        "For every game. Switch 2 Joy-Con direct (Lichii) connects Switch 2 Joy-Cons by itself, with\n"
                        "Join and Split controls; set CONTROLS > CONTROLLERS to the emulator's own in EmulationStation\n"
                        "when you use them. The microphone is for games that use the Switch 2's (Lichii).\n\n"
-                       "Joy-Con direct and the wireless GameCube controller both use Bluetooth in their own way, and\n"
+                       "Joy-Con direct and the wireless Switch 2 controllers both use Bluetooth in their own way, and\n"
                        "nobody has tried them together yet. If either one acts up, turn the other off.",
                        "--field=Switch 2 Joy-Con direct (Lichii):CHK", "TRUE" if joycon else "FALSE",
                        "--field=Microphone volume (%):NUM", f"{volume}!0..200!5",
@@ -959,44 +959,48 @@ def controllers_and_microphone():
                                  ("Controls", "microphone_volume"): new_volume})
 
 
-def gamecube_controller():
-    """Pairs Nintendo's GameCube controller for the Switch 2 without its cable, or turns that off."""
-    gamecube = switch2_gamecube
-    here, anywhere, possible = gamecube.paired_here(), bool(gamecube.switch2gc.saved()), gamecube.can_pair()
-    if here:
-        state = "Paired. Press a button on it, and give it a few seconds to connect."
-    elif anywhere:
-        state = "Paired in another app. It works here too, without pairing it again."
+def wireless_controllers():
+    """Pairs the Switch 2 Pro Controller or GameCube controller without its cable, or turns that off."""
+    wireless = switch2_gamecube
+    here, possible = wireless.paired_here(), wireless.can_pair()
+    paired = [name for product, name in wireless.NAMES.items() if product in wireless.switch2gc.products()]
+    if paired:
+        state = (f"Paired: {' and '.join(paired)}{'' if here else ' (in another app; it works here too)'}.\n"
+                 "Press a button on it, and give it a few seconds to connect.")
     else:
-        state = "Not paired yet."
+        state = "Nothing is paired yet."
     if not possible:
-        state += ("\nBatocera has its own driver for it now, so it isn't needed here."
-                  if gamecube.switch2gc.has_driver() else "\nBluetooth is off, or this computer has none that can do it.")
+        state += ("\nBluetooth is off, or this computer has none that can do it." if wireless.needed()
+                  else "\nBatocera has its own driver for them now, so this isn't needed.")
+    if wireless.old_omakasera():
+        state += "\n<b>Update Omakasera first</b>: its version can keep the Pro Controller from connecting."
     buttons = ["--button=Close:1"]
     if here:
         buttons.append("--button=Turn off:2")
     if possible:
-        buttons.append("--button=Pair another:0" if anywhere else "--button=Pair:0")
-    code, _ = yad("--width=660", *buttons, "--text=<b>GameCube controller (Switch 2), wireless: experimental</b>\n\n"
+        buttons.append("--button=Pair another:0" if paired else "--button=Pair:0")
+    code, _ = yad("--width=680", *buttons, "--text=<b>Switch 2 controllers, wireless: experimental</b>\n\n"
                   f"{state}\n\n"
-                  "This is for Nintendo's GameCube controller made for the Switch 2, not the original one. Don't pair it\n"
-                  "in Batocera's Bluetooth menu: it hangs up. This hasn't been tried with a real controller yet.\n\n"
-                  "One at a time, no rumble, and it turns off after 15 minutes without a touch. While it isn't connected,\n"
-                  "other Bluetooth controllers might stutter; if they do, turn this off.")
+                  "For the Switch 2 Pro Controller and Nintendo's GameCube controller for the Switch 2, not the older\n"
+                  "ones. Don't pair them in Batocera's Bluetooth menu: they hang up. We haven't tried this with real\n"
+                  "controllers yet.\n\n"
+                  "One at a time, no rumble or motion, and it turns off after 15 minutes without a touch. While it\n"
+                  "isn't connected, other Bluetooth controllers might stutter; if they do, turn this off.")
     if code == 2 and here:
-        gamecube.turn_off()
-        show("Turned off", "It still works through the other app that has it paired." if gamecube.switch2gc.saved()
-             else "The GameCube controller is forgotten. Pair it again to use it.")
+        wireless.turn_off()
+        show("Turned off", "It still works through the other app that has it paired." if wireless.switch2gc.saved()
+             else "The controllers are forgotten. Pair them again to use them.")
     elif code == 0 and possible:
-        done = working("Pairing the GameCube controller", gamecube.pair)
+        done = working("Pairing a Switch 2 controller", wireless.pair)
         if done is not None:
-            show("Paired", "Press a button on it, and give it a few seconds to connect." + ("" if done else
-                 "\n\nIts buttons could not be set up, because EmulationStation's list of controllers is damaged. Set it "
-                 "up under Controller Settings in the main menu."))
+            product, buttons_set = done
+            show(f"{wireless.NAMES[product]} paired", "Press a button on it, and give it a few seconds to connect." + (
+                "" if buttons_set else "\n\nIts buttons could not be set up, because EmulationStation's list of "
+                "controllers is damaged. Set it up under Controller Settings in the main menu."))
 
 
-def gamecube_offered():
-    """Shown when it can be paired, and while it is paired here, so it can be turned off."""
+def wireless_offered():
+    """Shown when one can be paired, and while one is paired here, so it can be turned off."""
     return switch2_gamecube.paired_here() or switch2_gamecube.can_pair()
 
 
@@ -1175,7 +1179,7 @@ SETTINGS = {
     "Combined picture style": mix_style,
     "Emulator builds (stable or nightly)": emulator_builds,
     "Controllers and microphone": controllers_and_microphone,
-    "GameCube controller, wireless (experimental)": gamecube_controller,
+    "Switch 2 controllers, wireless (experimental)": wireless_controllers,
     "Updates and DLC": updates_and_dlc,
     "Default emulator": default_build,
     "Emulator updates when a game starts": emulator_updates,

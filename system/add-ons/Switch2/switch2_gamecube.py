@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-# Switch 2 for Batocera: Nintendo's GameCube controller for the Switch 2, wireless (experimental).
+# Switch 2 for Batocera: the Switch 2 Pro Controller and GameCube controller, wireless (experimental).
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Pairing, button setup and turning off, around switch2gc.py, which is the helper that talks to the controller.
 
-switch2gc.py is Omakasera's, unchanged, and both apps can be installed together: its docstring has the rules. Here that
+switch2gc.py is the same file in Omakasera, and both apps can be installed together: its docstring has the rules. Here that
 means: only our own list (switch2.json) is written or deleted, only our own helper is started or stopped, and the button
 setup is only added when there is none, and only removed when it is ours and no other app has a controller paired.
 
@@ -55,7 +55,35 @@ ENTRY = """<inputConfig type="joystick" deviceName="Nintendo GameCube Controller
 	<input name="joystick2up" type="axis" id="4" value="-1" code="4" />
 </inputConfig>
 """
-GUID = ET.fromstring(ENTRY).get("deviceGUID")
+ENTRY_PRO = """<inputConfig type="joystick" deviceName="Nintendo Switch 2 Pro Controller" deviceGUID="050000007e0500006920000001000000" by="switch2">
+	<input name="a" type="button" id="0" value="1" code="304" />
+	<input name="b" type="button" id="1" value="1" code="305" />
+	<input name="x" type="button" id="3" value="1" code="307" />
+	<input name="y" type="button" id="4" value="1" code="308" />
+	<input name="pageup" type="button" id="5" value="1" code="310" />
+	<input name="pagedown" type="button" id="6" value="1" code="311" />
+	<input name="l2" type="button" id="7" value="1" code="312" />
+	<input name="r2" type="button" id="8" value="1" code="313" />
+	<input name="select" type="button" id="9" value="1" code="314" />
+	<input name="start" type="button" id="10" value="1" code="315" />
+	<input name="hotkey" type="button" id="11" value="1" code="316" />
+	<input name="l3" type="button" id="12" value="1" code="317" />
+	<input name="r3" type="button" id="13" value="1" code="318" />
+	<input name="up" type="hat" id="0" value="1" />
+	<input name="right" type="hat" id="0" value="2" />
+	<input name="down" type="hat" id="0" value="4" />
+	<input name="left" type="hat" id="0" value="8" />
+	<input name="joystick1left" type="axis" id="0" value="-1" code="0" />
+	<input name="joystick1up" type="axis" id="1" value="-1" code="1" />
+	<input name="joystick2left" type="axis" id="2" value="-1" code="3" />
+	<input name="joystick2up" type="axis" id="3" value="-1" code="4" />
+</inputConfig>
+"""
+GC2, PRO2 = switch2gc.GC2, switch2gc.PRO2
+NAMES = {PRO2: "Pro Controller", GC2: "GameCube controller"}
+ENTRIES = {GC2: ENTRY, PRO2: ENTRY_PRO}
+GUIDS = {product: ET.fromstring(entry).get("deviceGUID") for product, entry in ENTRIES.items()}
+OMAKASERA = switch2.USERDATA / "system/add-ons/omakasera/switch2gc.py"
 
 
 def log(text):
@@ -70,7 +98,21 @@ switch2gc.log = log
 
 def can_pair():
     """Whether there is Bluetooth for it, and no driver in Linux that makes this unnecessary."""
-    return not switch2gc.has_driver() and switch2gc.adapter() is not None
+    return bool(needed()) and switch2gc.adapter() is not None
+
+
+def needed():
+    """The controllers that Linux has no wireless driver for."""
+    return [product for product in NAMES if not switch2gc.has_driver(switch2gc.wireless(product))]
+
+
+def old_omakasera():
+    """Whether Omakasera's helper is on and from before the Pro Controller. When it is the one talking to controllers, it
+    turns the Pro Controller away."""
+    try:
+        return switch2gc.paired("omakasera").exists() and b"PRO2" not in OMAKASERA.read_bytes()
+    except OSError:
+        return False
 
 
 def paired_here():
@@ -116,23 +158,24 @@ def save_buttons(root):
     write(ES_INPUT, b'<?xml version="1.0"?>\n' + ET.tostring(root, encoding="utf-8") + b"\n")
 
 
-def add_buttons():
+def add_buttons(product=GC2):
     """Adds the button setup unless this controller has one. False when the list is damaged, and was left alone."""
     root = button_list()
     if root is None:
         return False
-    if not any(entry.get("deviceGUID") == GUID for entry in root.iter("inputConfig")):
-        root.append(ET.fromstring(ENTRY))
+    if not any(entry.get("deviceGUID") == GUIDS[product] for entry in root.iter("inputConfig")):
+        root.append(ET.fromstring(ENTRIES[product]))
         save_buttons(root)
     return True
 
 
 def remove_buttons():
-    """Takes our button setup out, unless another app has this controller paired and needs it."""
+    """Takes our button setups out, unless another app has a controller paired and may need them."""
     root = button_list()
     if root is None or switch2gc.shared(APP):
         return
-    ours = [entry for entry in root.findall("inputConfig") if entry.get("deviceGUID") == GUID and entry.get("by") == APP]
+    ours = [entry for entry in root.findall("inputConfig")
+            if entry.get("deviceGUID") in GUIDS.values() and entry.get("by") == APP]
     for entry in ours:
         root.remove(entry)
     if ours:
@@ -147,14 +190,14 @@ def restart_helper():
 
 
 def pair(report):
-    """Pairs a controller, sets up its buttons and starts the helper. Returns True when the buttons are set up too."""
+    """Pairs a controller, sets up its buttons and starts the helper. Returns (which one, whether its buttons are set up)."""
     if game_running():
         raise switch2.AddonError("Close the game or emulator first, then pair the controller.")
-    stop, done = threading.Event(), {}
+    stop, done, wanted = threading.Event(), {}, needed()
 
     def work():
         try:
-            done["pair"] = switch2gc.pair(lambda text: done.update(text=text), stop)
+            done["pair"] = switch2gc.pair(lambda text: done.update(text=text), stop, wanted=wanted)
         except switch2gc.Problem as error:
             done["problem"] = str(error)
         except Exception as error:  # noqa: BLE001 - shown in the window instead of ending the thread silently
@@ -179,9 +222,10 @@ def pair(report):
     if "pair" not in done:
         raise switch2.AddonError(done.get("problem", "Pairing did not finish. Try again."))
     write(switch2gc.paired(APP), switch2gc.add(APP, *done["pair"]).encode())
-    buttons = add_buttons()
+    product = done["pair"][2]
+    buttons = add_buttons(product)
     restart_helper()
-    return buttons
+    return product, buttons
 
 
 def turn_off():

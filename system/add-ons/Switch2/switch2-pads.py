@@ -41,9 +41,12 @@ BUTTONS = {"a": "button_a", "b": "button_b", "x": "button_x", "y": "button_y",
            "up": "button_dup", "down": "button_ddown", "left": "button_dleft", "right": "button_dright",
            "hotkey": "button_home"}
 STICKS = {"lstick": ("joystick1left", "joystick1up"), "rstick": ("joystick2left", "joystick2up")}
-# The wireless GameCube controller for the Switch 2 (switch2gc.py). Its setup in Batocera is for GameCube games, where l2
+# The wireless Switch 2 controllers (switch2gc.py). The GameCube one's setup in Batocera is for GameCube games, where l2
 # and r2 are the big L and R; here those are L and R, the small ZL (pageup) is ZL, and Z (pagedown) is ZR.
 GAMECUBE = "050000007e0500007320000001000000"
+PRO2 = "050000007e0500006920000001000000"
+# the Capture button of those two, which EmulationStation has no name for
+CAPTURE = {GAMECUBE: 12, PRO2: 16}
 GAMECUBE_BUTTONS = BUTTONS | {"l2": "button_l", "pageup": "button_zl", "r2": "button_r", "pagedown": "button_zr"}
 HAT = {1: "up", 2: "right", 4: "down", 8: "left"}
 TYPES = {"0": "Pro Controller", "1": "Dual Joy-Cons"}
@@ -182,6 +185,8 @@ def main():
             # joycond's buttons 4 and 11, which EmulationStation has no name for
             keys.setdefault("button_screenshot", f"engine:sdl,port:{port},guid:{guid},button:4")
             keys.setdefault("button_home", f"engine:sdl,port:{port},guid:{guid},button:11")
+        if guid in CAPTURE:
+            keys.setdefault("button_screenshot", f"engine:sdl,port:{port},guid:{guid},button:{CAPTURE[guid]}")
         written.append((name, keys))
     if not written:
         print("[pads] no controller from EmulationStation; the emulator's own setup stays")

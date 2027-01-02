@@ -1,4 +1,4 @@
-switch2gc.py (the wireless GameCube controller for the Switch 2) is GPL-2.0-or-later, the same as Switch 2 for Batocera.
+switch2gc.py (the wireless Switch 2 Pro Controller and GameCube controller) is GPL-2.0-or-later, the same as Switch 2 for Batocera.
 It comes from Omakasera (github.com/rmach89/Omakasera), and is the same file there.
 
 Not a program that comes along, but switch2gc.py learned from it: switch2-controllers-linux, by trevlars. MIT:

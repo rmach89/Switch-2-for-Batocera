@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Makes Nintendo's GameCube controller for the Switch 2 a wireless gamepad. Linux 7.4 has a driver for it, but only for the cable.
+"""Makes Nintendo's GameCube controller for the Switch 2, and the Switch 2 Pro Controller, a wireless gamepad. Linux 7.4 has a
+driver for them, but only for the cable.
 
-It uses Bluetooth in a way of its own: normal pairing makes it hang up, and nothing in Linux understands what it sends. So this
-talks to it through Linux's plain Bluetooth sockets, and passes it on as a virtual gamepad with the name, ID and buttons that
-Linux 7.4's own driver gives it. How it talks was learned from that driver (hid-nintendo.c, GPL-2.0-or-later), ndeadly's
-switch2_controller_research, and switch2-controllers-linux (MIT, see helpers-licenses.txt), whose author uses it with a real one.
+They use Bluetooth in a way of their own: normal pairing makes them hang up, and nothing in Linux understands what they send. So
+this talks to them through Linux's plain Bluetooth sockets, and passes it on as a virtual gamepad with the ID and buttons that Linux
+7.4's own driver gives it. How it talks was learned from that driver (hid-nintendo.c, GPL-2.0-or-later), ndeadly's
+switch2_controller_research, and switch2-controllers-linux (MIT, see helpers-licenses.txt), whose author uses it with real ones of both.
 
 More than one app can come with this file, so it needs nothing else from Omakasera. They share a controller like this:
 - Each app that paired one keeps its own list, <its name>.json in FOLDER, and runs `switch2gc.py <its name> <log file>` while it's there.
 - Only the helper that holds IN_USE talks to controllers, and it serves everybody's. The others wait, and take over when it stops.
+- A list says which controller each one is ("product"). Without that it's a GameCube one, as in the first version of this file.
 - Whoever pairs one holds PAIRING. The helper that's running lets go when it sees that.
 Keep the names of those files, what's in them, and WHO the same in every app.
 """
@@ -29,7 +31,7 @@ from pathlib import Path
 USERDATA = Path(os.environ.get("OMK_USERDATA") or os.environ.get("USERDATA") or "/userdata")
 FOLDER = USERDATA / "system/configs/switch2-gamecube"
 IN_USE, PAIRING = "/var/run/switch2-gamecube.lock", "/var/run/switch2-gamecube-pairing.lock"
-NINTENDO, GC2 = 0x057E, 0x2073
+NINTENDO, GC2, PRO2 = 0x057E, 0x2073, 0x2069
 X, Y, Z, RX, RY, RZ, HAT_X, HAT_Y = 0, 1, 2, 3, 4, 5, 16, 17   # Linux's names for the sticks, the triggers and the D-pad
 PF_BLUETOOTH, L2CAP, HCI = 31, 0, 1
 NOWHERE, CONTROL = 0xFFFF, 3                                   # no adapter in particular; the channel for managing them
@@ -43,12 +45,19 @@ REST, FULL, SLACK = 30, 209, 35                                # triggers: at re
 # (Linux's code, byte, bit), as in hid-nintendo.c. L and R are the clicks at the end of the triggers
 BUTTONS = ((0x130, 4, 3), (0x131, 4, 2), (0x133, 4, 1), (0x134, 4, 0), (0x138, 6, 6), (0x139, 4, 6), (0x136, 6, 7), (0x137, 4, 7),
            (0x13A, 5, 0), (0x13B, 5, 1), (0x13C, 5, 4), (0xA7, 5, 5), (0x132, 5, 6))
+# the Pro Controller's L, R, ZL and ZR are plain buttons, and it has stick clicks, and GL and GR on the back
+PRO_BUTTONS = ((0x130, 4, 3), (0x131, 4, 2), (0x133, 4, 1), (0x134, 4, 0), (0x136, 6, 6), (0x137, 4, 6), (0x138, 6, 7), (0x139, 4, 7),
+               (0x13A, 5, 0), (0x13B, 5, 1), (0x13D, 5, 3), (0x13E, 5, 2), (0x13C, 5, 4), (0xA7, 5, 5), (0x132, 5, 6),
+               (0x224, 7, 1), (0x225, 7, 0))
 TRY, PAUSE = 1, 2                                              # seconds. Looking for it all the time would hold up other controllers
 IDLE, AFTER_IDLE = 900, 30
 STANDBY, YIELD = 5, 30                                         # how often a waiting helper looks, and how long the other gets to let go
 # the virtual gamepad, as Linux lists it
 WHO = {"name": "Nintendo GameCube Controller", "bus": 5, "vendor": NINTENDO, "product": GC2, "version": 1,
        "keys": {b[0] for b in BUTTONS}, "axes": {X, Y, Z, RX, RY, RZ, HAT_X, HAT_Y}}
+WHO_PRO = WHO | {"name": "Nintendo Switch 2 Pro Controller", "product": PRO2, "keys": {b[0] for b in PRO_BUTTONS}, "axes": WHO["axes"] - {Z, RZ}}
+NAMES = {GC2: "GameCube controller for the Switch 2", PRO2: "Switch 2 Pro Controller"}
+KNOWN = {GC2: (WHO, BUTTONS), PRO2: (WHO_PRO, PRO_BUTTONS)}
 
 
 class Problem(Exception):
@@ -74,6 +83,15 @@ def saved():
                 one = bytes.fromhex(p["address"].replace(":", ""))[::-1], int(p["kind"])
                 if len(one[0]) == 6 and one not in found:
                     found.append(one)
+    return found
+
+
+def products(app=None):
+    """Which controllers are paired, as product numbers: in this app, or in any."""
+    found = set()
+    for file in [paired(app)] if app else FOLDER.glob("*.json"):
+        with contextlib.suppress(OSError, ValueError, KeyError, TypeError):
+            found |= {int(p.get("product", GC2)) for p in json.loads(file.read_text()) if p["address"]}
     return found
 
 
@@ -108,8 +126,13 @@ def pairing():
         return True
 
 
-def has_driver(alias=f"b0005g*v{NINTENDO:08X}p{GC2:08X}"):
-    """Whether this Linux has a driver for a controller. For this one over Bluetooth, unless told otherwise."""
+def wireless(product):
+    """What Linux calls a driver for this one over Bluetooth."""
+    return f"b0005g*v{NINTENDO:08X}p{product:08X}"
+
+
+def has_driver(alias=wireless(GC2)):
+    """Whether this Linux has a driver for a controller. For the GameCube one over Bluetooth, unless told otherwise."""
     folder = Path(os.environ.get("OMK_MODULES", f"/lib/modules/{os.uname().release}"))
     for name in ("modules.alias", "modules.builtin.modinfo"):
         with contextlib.suppress(OSError):
@@ -229,8 +252,8 @@ def advert(data):
     return None
 
 
-def look(radio, index, seconds, stop):
-    """(address, kind) of the first one that's being paired."""
+def look(radio, index, seconds, stop, wanted=(GC2,)):
+    """(address, kind) of the first one of those that's being paired."""
     until, again, ours = time.monotonic() + seconds, 0, False
     try:
         while time.monotonic() < until and not stop.is_set():
@@ -239,7 +262,7 @@ def look(radio, index, seconds, stop):
                 ours |= not radio.ask(0x23, index, b"\6")[0]
             event, where, body = radio.hear(.5)
             if event == FOUND and where == index and len(body) >= 14:
-                if advert(body[14:]) == (NINTENDO, GC2, bytes(6)):
+                if advert(body[14:]) in [(NINTENDO, product, bytes(6)) for product in wanted]:
                     return body[:6], body[6]
     finally:
         if ours:
@@ -254,6 +277,7 @@ class Controller:
         self.sock, self.where, self.waiting, self.pad, self.last = sock, dict(HANDLES), [], None, {}
         self.sticks, self.rest = [None, None], (REST, REST)
         self.active, self.held = time.monotonic(), None
+        self.product = GC2
 
     def receive(self, seconds):
         """The next message, or None. What it asks us is answered here."""
@@ -343,11 +367,13 @@ class Controller:
         self.explore()
         self.listen(ANSWER)
         about = self.memory(0x13000, 0x40)
-        if struct.unpack_from("<HH", about, 18) != (NINTENDO, GC2):
-            raise Problem("That's another Switch 2 controller. Only the GameCube one works.")
+        vendor, self.product = struct.unpack_from("<HH", about, 18)
+        if vendor != NINTENDO or self.product not in KNOWN:
+            raise Problem("That's another Switch 2 controller. Only the GameCube one and the Pro Controller work.")
         # research and Linux's driver disagree on where the C-stick's own measurements are, so both places are tried
         self.sticks = [self.stick(0x130A8, 0x1FC040), self.stick(0x130E8, 0x1FC060, 0x1FC080)]
-        self.rest = tuple(x if 0 < x < 128 else REST for x in self.memory(0x13140, 2))
+        if self.product == GC2:
+            self.rest = tuple(x if 0 < x < 128 else REST for x in self.memory(0x13140, 2))
         self.command(9, 7, b"\1\0\0\0")                        # the first light
         for sub in (2, 4):                                     # which parts to send: buttons, and sticks with triggers
             self.command(0x0C, sub, b"\3\0\0\0")
@@ -369,14 +395,15 @@ class Controller:
     # ------------------------------------------------------------ passing it on
     def wake(self):
         from evdev import AbsInfo, UInput
-        stick, trigger, cross = AbsInfo(0, -32768, 32767, 32, 128, 0), AbsInfo(0, 0, 4095, 32, 128, 0), AbsInfo(0, -1, 1, 0, 0, 0)
-        self.pad = UInput({1: [b[0] for b in BUTTONS], 3: [(a, stick) for a in (X, Y, RX, RY)] +
-                           [(a, trigger) for a in (Z, RZ)] + [(a, cross) for a in (HAT_X, HAT_Y)]},
-                          name=WHO["name"], vendor=WHO["vendor"], product=WHO["product"], version=WHO["version"], bustype=WHO["bus"])
+        who, buttons = KNOWN[self.product]
+        stick, pull, cross = AbsInfo(0, -32768, 32767, 32, 128, 0), AbsInfo(0, 0, 4095, 32, 128, 0), AbsInfo(0, -1, 1, 0, 0, 0)
+        self.pad = UInput({1: [b[0] for b in buttons], 3: [(a, stick) for a in (X, Y, RX, RY)] +
+                           [(a, pull) for a in (Z, RZ) if a in who["axes"]] + [(a, cross) for a in (HAT_X, HAT_Y)]},
+                          name=who["name"], vendor=who["vendor"], product=who["product"], version=who["version"], bustype=who["bus"])
         self.last = {}
 
     def handle(self, data):
-        got = read(data, self.sticks, self.rest)
+        got = read(data, self.sticks, self.rest, self.product)
         if not got:
             return
         changed = False
@@ -439,56 +466,59 @@ def trigger(value, rest, click):
     return max(0, min(4095, int((value - SLACK) * 4095 / (FULL - SLACK))))
 
 
-def read(data, sticks=(None, None), rest=(REST, REST)):
+def read(data, sticks=(None, None), rest=(REST, REST), product=GC2):
     """({button: down}, {axis: value}) from one report, or None when it's too short."""
     if len(data) < 0x3E:
         return None
-    keys = {code: data[byte] >> bit & 1 for code, byte, bit in BUTTONS}
+    keys = {code: data[byte] >> bit & 1 for code, byte, bit in KNOWN[product][1]}
     (lx, ly), (rx, ry), cross = pairs(data[10:13]), pairs(data[13:16]), data[6]
     down, up, right, left = (cross >> bit & 1 for bit in range(4))
     left_m, right_m = (m or (None, None) for m in sticks)
     flip = lambda value: min(32767, -value)
-    return keys, {X: axis(lx, left_m[0]), Y: flip(axis(ly, left_m[1])), RX: axis(rx, right_m[0]), RY: flip(axis(ry, right_m[1])),
-                  Z: trigger(data[0x3C], rest[0], keys[0x138]), RZ: trigger(data[0x3D], rest[1], keys[0x139]),
-                  HAT_X: right - left, HAT_Y: down - up}
+    axes = {X: axis(lx, left_m[0]), Y: flip(axis(ly, left_m[1])), RX: axis(rx, right_m[0]), RY: flip(axis(ry, right_m[1])),
+            HAT_X: right - left, HAT_Y: down - up}
+    if product == GC2:
+        axes |= {Z: trigger(data[0x3C], rest[0], keys[0x138]), RZ: trigger(data[0x3D], rest[1], keys[0x139])}
+    return keys, axes
 
 
 # ---------------------------------------------------------------- pairing, from the app
-def pair(say, stop, seconds=60):
-    """Find one that's being paired, and make it this computer's. Returns (address, kind)."""
+def pair(say, stop, seconds=60, wanted=(GC2,)):
+    """Find one that's being paired, and make it this computer's. Returns (address, kind, product), for add().
+    wanted: the ones this app sets the buttons up for. The Pro Controller only when it's asked for."""
     with held(PAIRING, 1) as ours:
         if not ours:
             raise Problem("Another app is pairing a controller right now. Finish that first.")
         with held(IN_USE, YIELD) as free:                      # a helper would answer it first
             if not free:
-                raise Problem("Another app is using the GameCube controller and doesn't let go. Restart the computer and try again.")
-            return find_and_pair(say, stop, seconds)
+                raise Problem("Another app is using a Switch 2 controller and doesn't let go. Restart the computer and try again.")
+            return find_and_pair(say, stop, seconds, wanted)
 
 
-def add(app, address, kind):
+def add(app, address, kind, product=GC2):
     """The app's new list, as text, with this one in it."""
     try:
         known = [p for p in json.loads(paired(app).read_text()) if p["address"] != address]
     except (OSError, ValueError, KeyError, TypeError):         # there's none yet, or it's damaged
         known = []
-    return json.dumps([*known, {"address": address, "kind": kind}])
+    return json.dumps([*known, {"address": address, "kind": kind, "product": product}])
 
 
-def find_and_pair(say, stop, seconds):
+def find_and_pair(say, stop, seconds, wanted=(GC2,)):
     say("Hold the small Sync button until the lights move...")
     try:
         with Radio() as radio:
             mine = next(iter(radio.adapters()), None)
             if not mine:
                 raise Problem("Bluetooth is off, or this computer has none that can do it. Turn it on in the main menu, under Controller Settings.")
-            found = look(radio, mine[0], seconds, stop)
+            found = look(radio, mine[0], seconds, stop, wanted)
     except (OSError, struct.error) as e:
         log(f"switch 2: looking: {e!r}")
         raise Problem("Bluetooth didn't answer. Turn it off and on in the main menu, under Controller Settings, and try again.") from None
     if stop.is_set():
         raise Problem("Stopped. Nothing was changed.")
     if not found:
-        raise Problem("No GameCube controller for the Switch 2 was found. Hold its Sync button until the lights move, and try again.")
+        raise Problem("No " + (" or ".join(NAMES[p] for p in wanted)) + " was found. Hold its Sync button until the lights move, and try again.")
     say("Found it. Pairing...")
     for left in (2, 1, 0):
         sock = c = None
@@ -499,7 +529,7 @@ def find_and_pair(say, stop, seconds):
             c = Controller(sock)
             c.start()
             c.belong_to(mine[1])
-            return text(found[0]), found[1]
+            return text(found[0]), found[1], c.product
         except (OSError, LookupError, struct.error) as e:
             log(f"switch 2: pairing: {e!r}")
             if not left or stop.is_set():
@@ -547,7 +577,7 @@ def serve(going):
         try:
             c.start()
             c.hurry(mine[0])
-            log("switch 2: the GameCube controller is a gamepad now")
+            log(f"switch 2: the {NAMES[c.product]} is a gamepad now")
             idle = c.play(going)
         except (OSError, LookupError, struct.error, Problem) as e:
             log(f"switch 2: {e!r}")
@@ -577,7 +607,7 @@ if __name__ == "__main__":
                 f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {text}\n")
     if len(sys.argv) < 2:
         sys.exit("Usage: switch2gc.py <app> [log file]")
-    if not has_driver():
+    if not all(has_driver(wireless(product)) for product in KNOWN):
         try:
             main(sys.argv[1])
         except Exception as error:

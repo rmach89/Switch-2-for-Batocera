@@ -8,7 +8,7 @@
 #   start   F1 shortcuts      -> /usr/share/applications
 #           Switch 2 logo       -> logo folders of every installed theme
 #           Switch 2 background -> background folders of every installed theme
-#           the helper for the wireless Switch 2 GameCube controller, only
+#           the helper for the wireless Switch 2 controllers, only
 #           when one was paired in Switch 2 Manager
 #   gamecube  only (re)starts that helper
 #   stop    stops that helper, removes only symlinks this service made (and restores any theme
@@ -125,7 +125,7 @@ theme_names() {   # which themes a list of links (stdin) belongs to
     done | sort -u | paste -sd, -
 }
 
-# The wireless GameCube controller for the Switch 2. Only our own helper: Omakasera can have one too, and the two
+# The wireless Switch 2 controllers. Only our own helper: Omakasera can have one too, and the two
 # take turns by themselves (see switch2gc.py).
 GC_LIST="$USERDATA/system/configs/switch2-gamecube/switch2.json"
 GC_PID="${GC_PID:-/var/run/switch2-addon-gamecube.pid}"
