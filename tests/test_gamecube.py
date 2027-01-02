@@ -379,3 +379,51 @@ def test_it_answers_like_omakaseras_stand_in(gc):
     finally:
         del sys.modules["evdev"]
         far.close()
+
+
+# ---------------------------------------------------------------- beside joined Joy-Cons
+PAIR = "Nintendo Switch Combined Joy-Cons"
+PRO, CUBE, OLD_PRO = "Nintendo Switch 2 Pro Controller", "Nintendo GameCube Controller", "Pro Controller"
+L, R, OLD_L, OLD_R = "Joy-Con (L)", "Joy-Con (R)", "Nintendo Switch Left Joy-Con", "Nintendo Switch Right Joy-Con"
+
+
+@pytest.mark.parametrize("given, wanted", [
+    ([PRO, L, R, PAIR], [PRO, PAIR]),
+    ([L, R, PAIR, PRO], [PAIR, PRO]),
+    ([L, PRO, R, PAIR], [PAIR, PRO]),
+    ([OLD_L, OLD_R, PAIR, PRO], [PAIR, PRO]),
+    ([OLD_L, CUBE, OLD_R, L, R, PAIR, PAIR], [PAIR, CUBE, PAIR]),
+    ([PAIR, PRO], [PAIR, PRO]),
+    ([L, R, PRO], [L, R, PRO]),
+    ([PRO, OLD_PRO, CUBE], [PRO, OLD_PRO, CUBE]),
+])
+def test_wireless_controllers_beside_joy_cons(gc, given, wanted):
+    """Only the halves of a joined pair are left out; every other controller stays a player, in its order."""
+    spec = importlib.util.spec_from_file_location("pads", ADDON / "switch2-pads.py")
+    pads = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pads)
+    assert [player["name"] for player in pads.without_halves([{"name": name} for name in given])] == wanted
+
+
+def test_a_game_with_all_of_them(gc, monkeypatch, tmp_path):
+    spec = importlib.util.spec_from_file_location("pads", ADDON / "switch2-pads.py")
+    pads = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pads)
+    config = tmp_path / "qt-config.ini"
+    config.write_text("[Controls]\n")
+    gc.add_buttons(gc.PRO2)
+    root = ET.parse(gc.ES_INPUT).getroot()
+    pair = "060000007e0500000820000000000000"
+    root.append(ET.fromstring(f'<inputConfig type="joystick" deviceName="{PAIR}" deviceGUID="{pair}"><input name="a" type="button" id="1" value="1" /></inputConfig>'))
+    gc.save_buttons(root)
+    monkeypatch.setattr(pads.settings, "QT_CONFIG", str(config))
+    monkeypatch.setattr(pads, "INPUT_FILES", [str(gc.ES_INPUT)])
+    monkeypatch.setattr(sys, "argv", ["pads", "game"])
+    monkeypatch.setenv("SWITCH2_PLAYERS", json.dumps([
+        {"name": L, "guid": "050000007e0500000620000001000000"}, {"name": PRO, "guid": gc.GUIDS[gc.PRO2]},
+        {"name": R, "guid": "050000007e0500000720000001000000"}, {"name": PAIR, "guid": pair}]))
+    assert pads.main() == 0
+    written = dict(line.split("=", 1) for line in config.read_text().splitlines() if line.startswith("player_"))
+    assert pair in written["player_0_button_a"] and written["player_0_type"] == "1"                # Dual Joy-Cons
+    assert gc.GUIDS[gc.PRO2] in written["player_1_button_a"] and written["player_1_type"] == "0"    # Pro Controller
+    assert written["player_2_connected"] == "false"

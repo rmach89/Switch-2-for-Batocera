@@ -52,7 +52,9 @@ HAT = {1: "up", 2: "right", 4: "down", 8: "left"}
 TYPES = {"0": "Pro Controller", "1": "Dual Joy-Cons"}
 
 
-COMBINED, LEFT, RIGHT = "Nintendo Switch Combined Joy-Cons", "Joy-Con (L)", "Joy-Con (R)"
+COMBINED = "Nintendo Switch Combined Joy-Cons"
+# newer Linux versions call the halves by the first name, older ones by the second
+LEFT, RIGHT = ("Joy-Con (L)", "Nintendo Switch Left Joy-Con"), ("Joy-Con (R)", "Nintendo Switch Right Joy-Con")
 DRIVER = "enable_joycon_driver"
 
 
@@ -62,7 +64,8 @@ def without_halves(players):
     players = list(players)
     names = [player.get("name", "") for player in players]
     for _ in range(names.count(COMBINED)):
-        halves = [names.index(half) for half in (LEFT, RIGHT) if half in names]
+        halves = [next(index for index, name in enumerate(names) if name in side)
+                  for side in (LEFT, RIGHT) if any(name in side for name in names)]
         pair = names.index(COMBINED)
         place = min([pair, *halves])
         joined = players[pair]
